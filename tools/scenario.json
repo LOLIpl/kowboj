@@ -1,0 +1,193 @@
+[
+ {
+  "name": "init",
+  "shot": false,
+  "code": "document.getElementById('loader').style.display='none'; window.run=(n,dt)=>{for(let i=0;i<n;i++) G.step(dt||1/30);}; window.cam=(o,p,t,f)=>{const v=a=>o.localToWorld(new G.THREE.Vector3(...a)); G.camera.fov=f||45; G.camera.updateProjectionMatrix(); G.camera.position.copy(v(p)); G.camera.lookAt(v(t)); G.camera.updateMatrixWorld(); G.render();}; run(5); ({horse:G.HORSE.stats, cow:G.COW.stats})"
+ },
+ {
+  "name": "start",
+  "code": "G.render();"
+ },
+ {
+  "name": "face",
+  "code": "G.HS.yaw=2.3; G.CW.yaw=G.CAM.yaw=2.5; run(40); cam(G.COW.group,[0.85,1.7,-0.4],[0,1.66,0],28);"
+ },
+ {
+  "name": "horse",
+  "code": "cam(G.HORSE.group,[0.6,1.4,3.8],[0.1,1.15,0],42);"
+ },
+ {
+  "name": "horsehead",
+  "code": "cam(G.HORSE.group,[2.1,1.75,0.9],[1.25,1.75,0],34);"
+ },
+ {
+  "name": "walk",
+  "code": "G.KEYS.add('KeyW'); run(45); G.render(); G.KEYS.clear(); ({speed:G.CW.speed})"
+ },
+ {
+  "name": "aim",
+  "code": "G.teleport(7,-8.5); G.INPUT.aim=true; const b=G.BODIES.find(b=>b.type==='bottle'&&Math.hypot(b.p.x-7,b.p.z+16)<4); for(let i=0;i<60;i++){const d=new G.THREE.Vector3().subVectors(b.p,G.camera.position).normalize(); G.CAM.yaw=Math.atan2(-d.z,d.x); G.CAM.pitch=-Math.asin(d.y); G.step(1/30);} G.render(); ({aim:G.GUN.aimW})"
+ },
+ {
+  "name": "shot",
+  "code": "G.INPUT.fire=true; run(2,1/60); G.render(); run(10,1/60); ({score:G.GUN.score, rounds:G.GUN.rounds})"
+ },
+ {
+  "name": "reload",
+  "code": "G.INPUT.aim=false; G.INPUT.reload=true; run(40); G.render(); run(60); G.INPUT.gun=true; run(30); ({rounds:G.GUN.rounds})"
+ },
+ {
+  "name": "mount",
+  "code": "const p=G.HORSE.group.localToWorld(new G.THREE.Vector3(0.12,0,-0.95)); G.teleport(p.x,p.z); G.INPUT.use=true; run(105); cam(G.HORSE.group,[1.6,1.8,-3.8],[0.1,1.3,0],45); ({mode:G.CW.mode})"
+ },
+ {
+  "name": "gallop",
+  "code": "G.HS.pos.set(-12,0,-6); G.HS.yaw=0.3; G.KEYS.add('KeyW'); G.KEYS.add('ShiftLeft'); run(110); cam(G.HORSE.group,[0.5,1.3,5.2],[0.1,1.2,0],48); ({speed:G.HS.speed})"
+ },
+ {
+  "name": "ridegun",
+  "code": "G.KEYS.delete('ShiftLeft'); G.INPUT.aim=true; G.CAM.yaw=G.HS.yaw+0.7; run(40); G.INPUT.fire=true; run(2,1/60); G.render(); G.INPUT.aim=false; G.KEYS.clear(); ({shots:G.GUN.shots})"
+ },
+ {
+  "name": "pond",
+  "code": "G.CW.mode='foot'; G.teleport(22,-26); G.CAM.yaw=0.5; run(20); G.render();"
+ },
+ {
+  "name": "plates",
+  "code": "G.CW.mode='foot'; G.KEYS.clear(); const P=G.PLATES.filter(p=>!p.ball)[1]; const r=[]; for(const s of [-1,1]){P.a=P.w=0; G.GUN.bullets.push({p:new G.THREE.Vector3(P.o.x,P.o.y-P.L,P.o.z-5*s),v:new G.THREE.Vector3(0,0,275*s),life:1}); run(8,1/60); r.push(Math.sign(P.a)===s);} G.teleport(P.o.x,P.o.z-1.6); G.CAM.yaw=G.CW.yaw=-Math.PI/2; G.KEYS.add('KeyW'); run(52,1/60); G.KEYS.clear(); G.CAM.yaw=0.15; G.CAM.init=false; G.step(1/120); G.render(); ({strzalOdpychaTarcze:r, wychylenie:P.a})"
+ },
+ {
+  "name": "cabin",
+  "code": "let f=G.fromHouse(6.5,0); G.teleport(f[0],f[1]); G.CAM.yaw=G.CW.yaw=0.3+Math.PI; G.CAM.pitch=0.1; G.KEYS.add('KeyW'); run(170,1/60); G.KEYS.clear(); run(40,1/60); G.render(); ({wSrodku:G.toHouse(G.CW.pos.x,G.CW.pos.z).x<3, drzwi:G.HOUSE.door.a})"
+ },
+ {
+  "name": "deer",
+  "code": "G.teleport(60,60); const H=G.HERDS[0]; G.placeHerd(H,45,55,false); for(let i=0;i<90;i++){H.m.forEach(a=>{a.alert=0;a.state='graze'}); G.step(1/60);} const A=H.m[0],c=G.camera,y=G.heightAt(A.pos.x,A.pos.z); c.position.set(A.pos.x+6,y+1.8,A.pos.z+6); c.lookAt(A.pos.x,y+0.7,A.pos.z); c.fov=45; c.updateProjectionMatrix(); c.updateMatrixWorld(); G.render(); G.fell(A,{x:1,z:0},true); run(60); ({stan:A.state, upolowane:G.GUN.kills})"
+ },
+ {
+  "name": "bones",
+  "code": "const zle=[]; let n=0; for(const [k,g] of [...G.ANIMALS.map(a=>[a.kind,a.group]),['koń',G.HORSE.group],['kowboj',G.COW.group]]) g.traverse(b=>{ if(b.isBone) n++; if(b.isBone&&![...b.quaternion.toArray(),...b.position.toArray()].every(Number.isFinite)) zle.push(k+':'+b.name); }); if(zle.length) console.error('kości NaN: '+[...new Set(zle)].slice(0,8)); ({kosci:n,kosciNaN:zle.length,zwierzat:G.ANIMALS.length})"
+ },
+ {
+  "name": "mountright",
+  "code": "G.CW.mode='foot'; G.HS.speed=0; G.KEYS.clear(); run(30); const p=G.HORSE.group.localToWorld(new G.THREE.Vector3(0.1,0,0.95)); G.teleport(p.x,p.z); run(5); G.INPUT.use=true; run(42); cam(G.HORSE.group,[-1.2,1.8,4.3],[0,1.35,0],40); const strona=G.CW.side; run(60); ({strona,tryb:G.CW.mode})"
+ },
+ {
+  "name": "guns",
+  "code": "G.CW.mode='foot'; G.teleport(30,30); G.CAM.pitch=0.05; const r=[]; for(const id of ['lever','shot','sharps']){G.PURSE.own[id]=1; G.carryLong(id); G.INPUT.pick=2; run(50); r.push(G.GUN.id+' '+G.GUN.inHand);} G.INPUT.aim=true; run(40); cam(G.COW.group,[1.5,1.6,-1.7],[0.2,1.35,0],40); G.INPUT.aim=false; G.PURSE.long=''; G.carryLong(''); r"
+ },
+ {
+  "name": "carry",
+  "code": "const A=G.HERDS[0].m[0]; G.placeHerd(G.HERDS[0],40,60,false); run(2); G.hitAnimal({animal:A,p:A.B.chest.getWorldPosition(new G.THREE.Vector3()),zone:'heart'},new G.THREE.Vector3(1,0,0),1); run(70); const b=A.B.spine.getWorldPosition(new G.THREE.Vector3()); G.teleport(b.x+0.5,b.z+0.5); run(3); const napis=G.footUse(false); G.INPUT.use=true; run(30); cam(G.COW.group,[2.2,1.7,-1.6],[0,1.3,0],42); ({napis,niesie:G.GAME.carry&&G.GAME.carry.name,wart:G.gameWorth()})"
+ },
+ {
+  "name": "nosale",
+  "shot": false,
+  "code": "const f=G.fromHouse(2.1,-1.2), m0=G.PURSE.money; G.teleport(f[0],f[1]); G.CW.yaw=G.CAM.yaw=0.3+Math.PI/2; run(5); const napis=G.footUse(false); G.INPUT.use=true; run(3); const otwarty=G.GAME.shop; if(otwarty) G.closeShop(); ({napis, niesie:!!G.GAME.carry, zmianaKasy:G.PURSE.money-m0})"
+ },
+ {
+  "name": "sell",
+  "code": "window.lada=(k,y0)=>{const B=G.TOWN.list.find(b=>b.kind===k), u=B.meta.spots.use, q=G.fromLot(B,u[0],u[1]); G.teleport(q[0],q[1]); G.CW.y=B.cy; G.CW.yaw=G.CAM.yaw=B.yaw+(k==='bar'?Math.PI/2:Math.PI); G.CAM.pitch=0.1; run(40); return B;}; const m0=G.PURSE.money; lada('trade'); const napis=G.townUse(false); G.INPUT.use=true; run(3); G.render(); const t=[...document.querySelectorAll('#shopList button')].map(b=>b.textContent); document.querySelector('#shopList button').click(); ({napis,guziki:t,zarobek:G.PURSE.money-m0,otwarty:G.GAME.shop})"
+ },
+ {
+  "name": "gunshop",
+  "code": "G.closeShop(); const B0={...G.PURSE}; G.PURSE.own={colt:1}; G.PURSE.money=200; lada('guns'); G.INPUT.use=true; run(3); G.render(); const b=[...document.querySelectorAll('#shopList button')].find(b=>b.textContent.startsWith('Kup za')); b.click(); ({kasa:G.PURSE.money, ma:Object.keys(G.PURSE.own), bron:G.PURSE.long})"
+ },
+ {
+  "name": "bank",
+  "code": "G.closeShop(); lada('bank'); G.INPUT.use=true; run(3); G.render(); const k=t=>[...document.querySelectorAll('#shopList button')].find(b=>b.textContent===t).click(), m=G.PURSE.money; k('Wpłać wszystko'); const po=[G.PURSE.money,G.PURSE.bank]; k('Wypłać $10'); ({przed:m,po,koniec:[G.PURSE.money,G.PURSE.bank]})"
+ },
+ {
+  "name": "bar",
+  "code": "G.closeShop(); lada('bar'); G.CW.hp=0.4; G.INPUT.use=true; run(3); const b=[...document.querySelectorAll('#shopList button')]; b[0].click(); const b2=[...document.querySelectorAll('#shopList button')]; b2[3].click(); run(10); document.getElementById('start').classList.remove('open'); G.render(); G.render(); ({zycie:G.CW.hp, kasa:G.PURSE.money, cel:!!G.MAP.wp, zamkniety:!G.GAME.shop})"
+ },
+ {
+  "name": "doors",
+  "code": "G.MAP.wp=null; G.PURSE.long=''; G.carryLong(''); const r={}; for(const k of ['bar','guns','bank','trade']){const B=G.TOWN.list.find(b=>b.kind===k), x=B.meta.boxes.reduce((m,b)=>Math.max(m,b[1]),0)+1.2, q=G.fromLot(B,x,0); G.teleport(q[0],q[1]); G.CW.yaw=G.CAM.yaw=B.yaw+Math.PI; G.KEYS.add('KeyW'); let w=0; for(let i=0;i<60*6;i++){G.step(1/60); for(const W of G.TOWN.wings) w=Math.max(w,Math.abs(W.a));} G.KEYS.clear(); const l=G.toLot(B,G.CW.pos.x,G.CW.pos.z); r[k]=[G.roomAt(G.CW.pos.x,G.CW.pos.z)===B, +l.x.toFixed(1), +l.z.toFixed(1), +(G.CW.y-B.cy).toFixed(2), +w.toFixed(2)];} G.render(); r"
+ },
+ {
+  "name": "street",
+  "code": "const q=G.street(-34,0.5); G.teleport(q.x,q.z); G.CW.yaw=G.CAM.yaw=q.a; G.CAM.pitch=0.08; run(90); document.getElementById('start').classList.remove('open'); G.render(); G.render(); ({ludzie:G.FOLK.list.length})"
+ },
+ {
+  "name": "talk",
+  "code": "const F=G.FOLK.list.find(f=>f.name.startsWith('Szeryf')), f={x:Math.cos(F.yaw),z:-Math.sin(F.yaw)}; G.teleport(F.x+f.x*1.4,F.z+f.z*1.4); G.CW.yaw=G.CAM.yaw=F.yaw+Math.PI-0.25; G.CAM.pitch=0.05; run(8); const napis=G.footUse(false); G.INPUT.use=true; run(50); document.getElementById('start').classList.remove('open'); G.render(); G.render(); ({napis,dymek:document.getElementById('toast').textContent})"
+ },
+ {
+  "name": "scared",
+  "code": "G.FOLK.list.forEach(F=>F.scare=5); run(30); document.getElementById('start').classList.remove('open'); G.render(); G.render(); ({kuca:+G.FOLK.list[4].duck.toFixed(2)})"
+ },
+ {
+  "name": "hitch",
+  "code": "const K=G.CART; G.HS.pos.set(K.x+Math.cos(K.yaw)*6,0,K.z-Math.sin(K.yaw)*6); G.HS.yaw=K.yaw; G.HS.y=null; G.HS.speed=0; G.HS.vel.set(0,0,0); const s={x:K.x+Math.sin(K.yaw)*1.6+Math.cos(K.yaw)*0.3,z:K.z+Math.cos(K.yaw)*1.6-Math.sin(K.yaw)*0.3}; G.teleport(s.x,s.z); run(20); const napis=G.footUse(false); G.INPUT.use=true; run(240); cam(G.HORSE.group,[0.5,2.2,7],[-1.6,0.9,0],45); ({napis,zaprzezony:K.hitched,jedzie:!!K.roll,odleglosc:+Math.hypot(K.x-G.HS.pos.x,K.z-G.HS.pos.z).toFixed(2)})"
+ },
+ {
+  "name": "haul",
+  "code": "const K=G.CART, A=G.ANIMALS.filter(a=>a.kind==='deer'&&!a.carried).slice(0,3); const s={x:K.x+Math.sin(K.yaw)*1.5,z:K.z+Math.cos(K.yaw)*1.5}; const n=[]; for(const a of A){a.state='dead';a.die=3;a.gone=false;a.group.visible=true;a.carried='cow';G.GAME.carry={kind:'deer',name:'jeleń',price:9,A:a,style:'back'};G.teleport(s.x,s.z);run(5);n.push(G.footUse(false));G.INPUT.use=true;run(5);} const ile=K.cargo.length; G.INPUT.take=true; run(5); const zdjety=K.cargo.length; G.INPUT.use=true; run(5); cam(K.g,[-3.5,2.6,2.2],[0,0.9,0],45); ({n,ile,zdjety,znow:K.cargo.length})"
+ },
+ {
+  "name": "drive",
+  "code": "const q=G.street(-70,0), K=G.CART, H=G.HS; const dx=q.x-H.pos.x,dz=q.z-H.pos.z; H.pos.x+=dx;H.pos.z+=dz;H.yaw=q.a;H.y=null;H.vel.set(0,0,0);H.speed=0;K.x=q.x-Math.cos(q.a)*2.78;K.z=q.z+Math.sin(q.a)*2.78;K.yaw=q.a; for(const L of G.LEGS)L.down=false; G.CW.mode='ride'; G.KEYS.add('KeyW'); let vmax=0, art=0, far=0; for(let i=0;i<60*14;i++){ if(i===90)G.INPUT.gait=true; const s=G.townDist?0:0; G.step(1/60); vmax=Math.max(vmax,H.speed); let a=K.yaw-H.yaw; a=Math.atan2(Math.sin(a),Math.cos(a)); art=Math.max(art,Math.abs(a)); far=Math.max(far,Math.abs(Math.hypot(K.x-H.pos.x,K.z-H.pos.z)-2.75)); const p=G.street(Math.min(60,-60+i*0.12),0), want=Math.atan2(-(p.z-H.pos.z),p.x-H.pos.x); let e=want-H.yaw; e=Math.atan2(Math.sin(e),Math.cos(e)); G.KEYS.delete('KeyA');G.KEYS.delete('KeyD'); if(e>0.06)G.KEYS.add('KeyA'); else if(e<-0.06)G.KEYS.add('KeyD'); } G.KEYS.clear(); G.CAM.yaw=H.yaw+0.5; G.CAM.pitch=0.15; run(30); document.getElementById('start').classList.remove('open'); G.render(); G.render(); ({vmax:+vmax.toFixed(1),skret:+art.toFixed(2),luz:+far.toFixed(2),naWozie:K.cargo.length,v:+H.speed.toFixed(1)})"
+ },
+ {
+  "name": "sellcart",
+  "code": "const B=G.TOWN.list.find(b=>b.kind==='trade'), H=G.HS, K=G.CART, q=G.street(B.s,0); H.pos.set(q.x,0,q.z); H.yaw=q.a; H.y=null; H.speed=0; H.vel.set(0,0,0); K.x=q.x-Math.cos(q.a)*2.78; K.z=q.z+Math.sin(q.a)*2.78; K.yaw=q.a; G.CW.mode='foot'; const n=K.cargo.length, m=G.PURSE.money; lada('trade'); const napis=G.townUse(false); G.INPUT.use=true; run(3); document.querySelector('#shopList button').click(); G.closeShop(); document.getElementById('start').classList.remove('open'); G.render(); G.render(); ({n,napis,zarobek:G.PURSE.money-m,zostalo:K.cargo.length})"
+ },
+ {
+  "name": "robbed",
+  "shot": false,
+  "code": "G.PURSE.money=50; G.PURSE.bank=100; G.PURSE.kit=1; G.harm('cow',2); const bandaz=[G.CW.hp,G.PURSE.kit]; G.harm('cow',2); run(300); const r=({bandaz, kasa:G.PURSE.money, bank:G.PURSE.bank, woz:G.CART.hitched, podChata:Math.round(Math.hypot(G.CW.pos.x-G.fromHouse(0,0)[0],G.CW.pos.z-G.fromHouse(0,0)[1]))}); G.CW.hp=1; G.PURSE.money=15; G.PURSE.bank=0; r"
+ },
+ {
+  "name": "bigfoot",
+  "code": "G.teleport(0,60); const H=G.HERDS.find(h=>h.rare); G.showFoot(H,30,40,false); const F=H.m[0]; for(let i=0;i<50;i++){F.state='graze';F.v=F.tv=1.4;F.yaw=F.ty=2;G.step(1/60);} cam(F.group,[3.2,1.5,2.2],[0,1.25,0],45); ({kosci:Object.keys(F.B).length})"
+ },
+ {
+  "name": "mill",
+  "code": "G.teleport(11,43); run(2); const c=G.camera,s=G.SITE.mill; c.position.set(s.x+-11,G.heightAt(s.x+-11,s.z+9)+2.4,s.z+9); c.lookAt(s.x,G.heightAt(s.x,s.z)+4,s.z); c.fov=52; c.updateProjectionMatrix(); c.updateMatrixWorld(); G.render();"
+ },
+ {
+  "name": "camp",
+  "code": "G.teleport(133,69); run(2); const c=G.camera,s=G.SITE.camp; c.position.set(s.x+7,G.heightAt(s.x+7,s.z+6)+2.4,s.z+6); c.lookAt(s.x,G.heightAt(s.x,s.z)+0.6,s.z); c.fov=52; c.updateProjectionMatrix(); c.updateMatrixWorld(); G.render();"
+ },
+ {
+  "name": "mine",
+  "code": "G.teleport(-75,-53); run(2); const c=G.camera,s=G.SITE.mine; c.position.set(s.x+9,G.heightAt(s.x+9,s.z+9)+2.4,s.z+9); c.lookAt(s.x,G.heightAt(s.x,s.z)+1.5,s.z); c.fov=52; c.updateProjectionMatrix(); c.updateMatrixWorld(); G.render();"
+ },
+ {
+  "name": "arch",
+  "code": "G.teleport(141,94); run(2); const c=G.camera,s=G.SITE.arch; c.position.set(s.x+-19,G.heightAt(s.x+-19,s.z+-16)+2.4,s.z+-16); c.lookAt(s.x,G.heightAt(s.x,s.z)+4,s.z); c.fov=52; c.updateProjectionMatrix(); c.updateMatrixWorld(); G.render();"
+ },
+ {
+  "name": "unload",
+  "code": "G.CW.mode='foot'; if(G.GAME.carry) G.putDown(); G.BAG.cargo.forEach(c=>{if(c.A){c.A.carried=null;c.A.gone=true;c.A.group.visible=false;}}); G.BAG.cargo.length=0; G.HS.pos.set(-4,0,-2); G.HS.yaw=0.4; run(3); G.teleport(60,60); const H=G.HERDS[0]; G.placeHerd(H,45,55,false); run(2); const A=H.m[0]; G.fell(A,{x:1,z:0},true); run(60); G.teleport(A.pos.x+0.8,A.pos.z); run(3); G.footUse(true); const p=G.HORSE.group.localToWorld(new G.THREE.Vector3(-0.5,0,-0.95)); G.teleport(p.x,p.z); run(5); G.footUse(true); run(5); const n=G.BAG.cargo.length; G.INPUT.take=true; run(10); cam(G.HORSE.group,[-1.6,1.8,-3.6],[-0.1,1.2,0],45); ({przytroczone:n, poZdjeciu:G.BAG.cargo.length, niesie:!!G.GAME.carry})"
+ },
+ {
+  "name": "vitals",
+  "code": "if(G.GAME.carry) G.putDown(); G.teleport(5,0); G.CW.hp=G.CW.stam=1; G.CAM.yaw=0.4; G.KEYS.add('KeyW'); G.KEYS.add('ShiftLeft'); run(300); const s=G.CW.stam; G.KEYS.clear(); G.harm('cow',0.7); run(10); G.render(); ({staminaPoBiegu:+s.toFixed(2), zycie:+G.CW.hp.toFixed(2)})"
+ },
+ {
+  "name": "faint",
+  "code": "G.harm('cow',1); run(150); G.render(); ({tryb:G.CW.mode, zycie:+G.CW.hp.toFixed(2), zemdlony:G.VIT.ko})"
+ },
+ {
+  "name": "map",
+  "code": "document.getElementById('start').classList.remove('open'); G.openMap(); G.MAP.k=1.6; G.MAP.x=150; G.MAP.z=40; G.MAP.wp={x:70,z:20}; G.drawMap(); 1"
+ },
+ {
+  "name": "minimap",
+  "code": "G.closeMap(); G.teleport(60,30); run(4); G.render(); ({cel:document.getElementById('wpDist').textContent})"
+ },
+ {
+  "name": "save",
+  "code": "const run=n=>{for(let i=0;i<n;i++)G.step(1/60)};document.getElementById('start').classList.remove('open');G.PURSE.money=33;G.nextHat();run(20);const o={zapis:G.saveGame(3)},a=G.snapGame();o.nowa=G.loadGame('new');run(20);const b=G.snapGame();o.nowaKasa=b.purse.money;o.wczytana=G.loadGame(3);const c=G.snapGame();o.zgodne=a.purse.money===c.purse.money&&a.hat===c.hat&&Math.hypot(a.cow.x-c.cow.x,a.cow.z-c.cow.z)<0.2&&Math.hypot(a.horse.x-c.horse.x,a.horse.z-c.horse.z)<0.2&&a.cow.ride===c.cow.ride;run(20);G.render();o"
+ },
+ {
+  "name": "rein",
+  "code": "const run=n=>{for(let i=0;i<n;i++)G.step(1/60)};G.loadGame('new');const s=G.snapGame();s.cow={x:-12.5,z:-6.5,yaw:0.25,y:0,hp:1,stam:1,ride:true};G.applyGame(s);run(30);G.KEYS.add('KeyS');let m=0;for(let i=0;i<150;i++){G.step(1/60);}const v=G.HS.speed;G.KEYS.clear();G.render();({cofa:+v.toFixed(2)})"
+ },
+ {
+  "name": "outfit",
+  "code": "const run=n=>{for(let i=0;i<n;i++)G.step(1/60)};G.loadGame('new');G.KEYS.add('KeyW');G.KEYS.add('ShiftLeft');run(70);G.KEYS.clear();G.render();({chusta:G.FIT.tails.nodes.every(N=>isFinite(N.p.x)),rabek:+Math.max(...G.FIT.hem.map(N=>Math.hypot(N.x,N.z))).toFixed(3),cienie:G.SUNF.n})"
+ }
+]
