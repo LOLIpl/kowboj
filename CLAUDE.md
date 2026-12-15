@@ -128,7 +128,7 @@ Ludzie: w `blender/` `blender -b kowboj.blend -P skrypty/ludzie.py`.
 - **Dźwięk wozu:** cicha pętla `cartSound()` i rzadkie stuknięcia `cartKnock()`; bez ostrych, wysokich tonów.
 - **Wóz** (`cart.js`): E przy wozie zaprzęga/odpina (koń do kilku metrów), E ze zdobyczą kładzie, G zdejmuje. Zaprzężony koń: najwyżej ok. 6,4 m/s (mniej z ładunkiem), bez skoków, szersze skręty. Zwierzę na wozie ma `carried = 'cart'`.
 - **Handel** (`shops.js`): okno sklepu zatrzymuje grę i zwalnia mysz. Omdlenie zabiera 20% gotówki (maks. $40, `robbed()`), pieniądze w banku są bezpieczne; odsetki 2% co 10 min (maks. $5). Bandaż z plecaka zużywa się zamiast omdlenia.
-- **Zlecenia** (`quests.js`): tablica przy saloonie (`street(-7.4, -7.1)`, E otwiera `openShop('quests')`) daje 3 ogłoszenia („ubij” albo „dostarcz” — liczy zabite zwierzęta i sprzedane Ruth), mieszkańcy z `npcOffer` dają własne zadanie przy rozmowie (`questTalk()`); nagroda wpada od razu (`finishQuest`). Aktywne zadania rysuje HUD `#quests` u góry. Postęp wołają `questKill()` z `fell()`/`dropBird()`, `questSold()` z `sellGame()`; zapis przez `questSave()`/`questLoad()`.
+- **Zlecenia** (`quests.js`): tablica przy saloonie (`street(-7.4, -7.1)`, E otwiera `openShop('quests')`) daje 3 ogłoszenia („ubij” albo „dostarcz” — liczy zabite zwierzęta i sprzedane Ruth), mieszkańcy z `npcOffer` dają własne zadanie przy rozmowie (`questTalk()`); nagroda wpada od razu (`finishQuest`). Aktywne zadania rysuje HUD `#quests` w lewym górnym rogu, a klawisz N otwiera planszę `#qboard` z kartami tylko przyjętych zleceń od lewej do prawej (tytuł, nagroda, krótki cel, jeśli jest gdzie oddać to nad opisem fabularnym, potem opis fabularny; bez myślników em). Postęp wołają `questKill()` z `fell()`/`dropBird()`, `questSold()` z `sellGame()`; zapis przez `questSave()`/`questLoad()`.
 - **Głosy:** mieszkańcy mówią wymyślonym językiem jak w Simsach (`voice.js`), a polski tekst jest tylko w napisie. `gabWord()` zamienia słowo zawsze na to samo zmyślone słowo, `gabble(tekst, F.voice)` zwraca próbki 24 kHz. `F.voice` = `{ f0 (Hz), pace, tract (kobieta ok. 0,86), rough, breath, lively }`. Bez głosów systemu i bez nagrań. `speak(F, tekst)` odtwarza, `hush()` ucisza.
 - **Mieszkańcy** (`folk.js`): pociski ich nie ranią; celowanie = ręce w górę, strzał w pobliżu = kucają. Przy `?sdf` ich nie ma.
 - **Wielka Stopa:** stado z `rare: true` (`rareHerd`): pierwszy raz po 7 min, potem co 4 min 12% szans. Do testów: `__game.showFoot(stado, d0, d1, false)`.
@@ -182,9 +182,11 @@ Uwaga: `step(dt)` wymusza `dt ≥ 1 ms` — przy `dt = 0` przyspieszenia dawały
 
 ## Sterowanie
 
-WASD ruch, Shift bieg; na koniu kliknięcie Shift = galop wł./wył., przytrzymanie = cwał; Spacja skok / przeskok przez płot, E wsiądź/zsiądź/drzwi/naboje, PPM celowanie, LPM lub F strzał, R przeładuj,
-Q dobądź/schowaj, 1 rewolwer, 2 broń długa, K zmiana kapelusza, G zdejmij zwierzynę z konia, N mapa, kółko zoom, M dźwięk, H pomoc, Esc menu. E służy też do podnoszenia zwierzyny, troczenia jej do siodła zakupów i sprzedaży w wiosce, rozmowy oraz zaprzęgania wozu (G zdejmuje też z wozu).
+WASD ruch, Shift bieg; na koniu kliknięcie Shift = galop wł./wył., przytrzymanie = cwał; Spacja skok / przeskok przez płot, E wsiądź/zsiądź/drzwi/naboje, PPM celowanie, LPM strzał, R przeładuj,
+Q dobądź/schowaj, 1 rewolwer, 2 broń długa, K zmiana kapelusza, G zdejmij zwierzynę z konia, M mapa, N tablica ogłoszeń, kółko zoom, Esc menu. E służy też do podnoszenia zwierzyny, troczenia jej do siodła zakupów i sprzedaży w wiosce, rozmowy oraz zaprzęgania wozu (G zdejmuje też z wozu).
 Grafikę zmienia się tylko w menu głównym (w pauzie opcje z klasą `gfx` są ukryte).
+
+**Telefon / dotyk** (`#touch` w `head.html`, obsługa w `parts/game.js`): na dotykowych urządzeniach `body.touch` włącza lewy drążek (WASD), obrót kamery przeciągnięciem po płótnie, klaster przycisków akcji po prawej (Zdejmij, Broń, 1/2, Ładuj, Użyj, Skok, Bieg/Galop/Cwał, Cel, Strzał) i górne przyciski Mapa/Zadania/Menu. Przy dotyku `grabMouse()` nie prosi o pointer lock. Mapa: przeciąganie, szczypanie, dotknięcie stawia znacznik (`markMapAt`); karty zadań przewija przeciągnięcie. Stan `TOUCH` i `touchCancel()` są czyszczone przy otwieraniu menu/overlayów.
 
 ## Znane ograniczenia
 

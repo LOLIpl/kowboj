@@ -2,8 +2,8 @@
 /* =====================================================================
    Input and third-person camera
    ===================================================================== */
-const $ = id => document.getElementById(id), $prompt = $('prompt'), $gait = $('gait'), $gaitName = $('gaitName'), $gaitSpeed = $('gaitSpeed');
-const $cross = $('cross'), $ammo = $('ammo'), $cyl = $('cyl'), $spare = $('spare'), $score = $('score'), $hit = $('hit'), $help = $('help');
+const $ = id => document.getElementById(id), $prompt = $('prompt');
+const $cross = $('cross'), $ammo = $('ammo'), $cyl = $('cyl'), $spare = $('spare'), $score = $('score'), $hit = $('hit');
 const KEYS = new Set();
 const INPUT = { use: false, jump: false, aim: false, fire: false, reload: false, gun: false, gait: false, mouseActive: 0 };
 const key = (...k) => !VIT.ko && k.some(c => KEYS.has(c));
@@ -12,21 +12,25 @@ addEventListener('keydown', e => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (GAME.shop && !e.repeat && (code === 'KeyE' || e.code === 'Escape' || e.code === 'Tab')) { e.preventDefault(); closeShop(); return; }
   if (!GAME.started) return; // the menu is open
-  if (MAP.on) { if (!e.repeat && (code === 'KeyN' || code === 'KeyE' || e.code === 'Escape' || e.code === 'Tab')) { e.preventDefault(); closeMap(); } else if (code) KEYS.add(code); return; }
+  if (MAP.on) { if (!e.repeat && (code === 'KeyM' || code === 'KeyE' || e.code === 'Escape' || e.code === 'Tab')) { e.preventDefault(); closeMap(); } else if (code) KEYS.add(code); return; }
+  if (QBOARD.on) {
+    if (!e.repeat && (code === 'KeyN' || code === 'KeyE' || e.code === 'Escape' || e.code === 'Tab')) { e.preventDefault(); closeQuestBoard(); }
+    else if (code === 'ArrowRight' || code === 'KeyD') $('qboardCards').scrollBy({ left: 340, behavior: 'smooth' });
+    else if (code === 'ArrowLeft' || code === 'KeyA') $('qboardCards').scrollBy({ left: -340, behavior: 'smooth' });
+    return;
+  }
   if (!e.repeat) {
     if (code === 'KeyE') INPUT.use = true;
     if (code === 'Space') INPUT.jump = true;
     if (code === 'ShiftLeft' || code === 'ShiftRight') INPUT.gait = true;
     if (e.code === 'Escape' || e.code === 'Tab') { e.preventDefault(); openMenu(); }
-    if (code === 'KeyN' && !VIT.ko) { openMap(); return; }
+    if (code === 'KeyM' && !VIT.ko) { openMap(); return; }
+    if (code === 'KeyN' && !VIT.ko) { openQuestBoard(); return; }
     if (code === 'KeyG') INPUT.take = true;
     if (code === 'KeyR') INPUT.reload = true;
     if (code === 'KeyQ') INPUT.gun = true;
-    if (code === 'KeyF') INPUT.fire = true;
     if (code === 'Digit1') INPUT.pick = 1; if (code === 'Digit2') INPUT.pick = 2;
-    if (code === 'KeyM') { AU.muted = !AU.muted; if (AU.master) AU.master.gain.value = AU.muted ? 0 : SET.vol; }
     if (code === 'KeyK' && !VIT.ko) nextHat();
-    if (code === 'KeyH') $help.style.display = $help.style.display === 'none' ? '' : 'none';
   }
   if (code) KEYS.add(code); initAudio();
 });
@@ -35,20 +39,144 @@ addEventListener('blur', () => { KEYS.clear(); INPUT.aim = INPUT.fire = false; d
 const CAM = { yaw: 0, pitch: 0.28, zoom: 1, target: new V3(), init: false, kick: 0, kickY: 0, aim: 0, ride: 0, d: 3.3 };
 let dragging = false;
 const cv = renderer.domElement, locked = () => document.pointerLockElement === cv;
-function grabMouse() { try { cv.requestPointerLock?.()?.catch?.(() => {}); } catch { /* not allowed here; dragging still works */ } }
+function grabMouse() { if (document.body.classList.contains('touch') || matchMedia('(pointer: coarse)').matches) return; try { cv.requestPointerLock?.()?.catch?.(() => {}); } catch { /* not allowed here; dragging still works */ } }
 cv.addEventListener('mousedown', e => {
-  dragging = true; if (!GAME.started) return; if (MAP.on) { if (e.button === 0) markMap(); return; }
+  if (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return;
+  dragging = true; if (!GAME.started) return; if (QBOARD.on) return; if (MAP.on) { if (e.button === 0) markMap(); return; }
   if (!locked()) { grabMouse(); if (e.button === 0) return; }
   if (e.button === 0) INPUT.fire = true; if (e.button === 2) INPUT.aim = true;
 });
 addEventListener('mouseup', e => { dragging = false; if (e.button === 2) INPUT.aim = false; });
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('mousemove', e => {
-  if (!locked() && !dragging) return; if (MAP.on) { panMap(-clamp(e.movementX, -160, 160), -clamp(e.movementY, -160, 160)); return; }
+  if (!locked() && !dragging) return; if (QBOARD.on) return; if (MAP.on) { panMap(-clamp(e.movementX, -160, 160), -clamp(e.movementY, -160, 160)); return; }
   const k = lerp(1, 0.42, CAM.aim) * SET.sens, mx = clamp(e.movementX, -160, 160), my = clamp(e.movementY, -160, 160);
   CAM.yaw -= mx * 0.0024 * k; CAM.pitch = clamp(CAM.pitch + my * 0.0022 * k * (SET.invY ? -1 : 1), -0.55, 1.2); INPUT.mouseActive = 1.5;
 });
-cv.addEventListener('wheel', e => { if (MAP.on) { MAP.k = clamp(MAP.k * Math.exp(-e.deltaY * 0.001), 0.45, 5); e.preventDefault(); return; } CAM.zoom = clamp(CAM.zoom * Math.exp(e.deltaY * 0.001), 0.45, 2.6); e.preventDefault(); }, { passive: false });
+cv.addEventListener('wheel', e => {
+  if (QBOARD.on) { const c = $('qboardCards'); c.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; e.preventDefault(); return; }
+  if (MAP.on) { MAP.k = clamp(MAP.k * Math.exp(-e.deltaY * 0.001), 0.45, 5); e.preventDefault(); return; }
+  CAM.zoom = clamp(CAM.zoom * Math.exp(e.deltaY * 0.001), 0.45, 2.6); e.preventDefault();
+}, { passive: false });
+
+/* =====================================================================
+   Touch controls: virtual stick, drag to look, on-screen action buttons
+   ===================================================================== */
+const TOUCH = { stickId: null, lookId: null, lx: 0, ly: 0, move: new Set(), run: false, gaitDown: false, pts: new Map(), pinch: 0, btnIds: new Map(), knob: null };
+const TOUCH_MOVE = ['KeyW', 'KeyA', 'KeyS', 'KeyD'];
+function touchHints() {
+  $('mapHint').innerHTML = 'Przeciągnij, aby przesunąć mapę, szczypnij, aby przybliżyć, dotknij, aby postawić znacznik celu.';
+  $('qboard').querySelector('footer').innerHTML = 'Przeciągnij w lewo lub w prawo, aby przewinąć karty';
+}
+function touchEnable() { if (!document.body.classList.contains('touch')) { document.body.classList.add('touch'); touchHints(); } }
+if (MOBILE || matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+addEventListener('touchstart', () => touchEnable(), { passive: true });
+if (document.body.classList.contains('touch')) touchHints();
+function touchActive() { return document.body.classList.contains('touch') && GAME.started && !GAME.shop && !MAP.on && !QBOARD.on && !VIT.ko; }
+function touchCancel() {
+  TOUCH.stickId = TOUCH.lookId = null; TOUCH.pts.clear(); TOUCH.pinch = 0; TOUCH.btnIds.clear();
+  for (const k of TOUCH.move) KEYS.delete(k); TOUCH.move.clear();
+  TOUCH.run = TOUCH.gaitDown = false; KEYS.delete('ShiftLeft');
+  if (TOUCH.knob) TOUCH.knob.style.transform = '';
+  for (const id of ['tFire', 'tAim', 'tGait', 'tUse', 'tJump', 'tReload', 'tGun', 'tTake', 'tPick']) $(id)?.classList.remove('on');
+}
+function touchSyncKeys() { if (TOUCH.run || TOUCH.gaitDown) KEYS.add('ShiftLeft'); else KEYS.delete('ShiftLeft'); }
+function touchSetMove(want) { for (const k of TOUCH_MOVE) { if (want.has(k)) { if (!TOUCH.move.has(k)) { TOUCH.move.add(k); KEYS.add(k); } } else if (TOUCH.move.has(k)) { TOUCH.move.delete(k); KEYS.delete(k); } } }
+function touchTick() {
+  if (!document.body.classList.contains('touch')) return;
+  if (CW.mode !== 'foot' && TOUCH.run) { TOUCH.run = false; if (!TOUCH.gaitDown) KEYS.delete('ShiftLeft'); }
+  if (CW.mode === 'foot' && TOUCH.gaitDown) { TOUCH.gaitDown = false; touchSyncKeys(); }
+  const aim = $('tAim'), gait = $('tGait');
+  aim?.classList.toggle('on', !!INPUT.aim);
+  if (gait) {
+    const on = CW.mode === 'foot' ? TOUCH.run : (TOUCH.gaitDown || HS.boost > 0 || HS.gear === 2), txt = CW.mode === 'foot' ? 'Bieg' : HS.boost ? 'Cwał' : 'Galop';
+    gait.classList.toggle('on', !!on); if (gait.textContent !== txt) gait.textContent = txt;
+  }
+}
+{
+  const stick = $('tStick'), knob = $('tKnob'); TOUCH.knob = knob;
+  const setStick = e => {
+    const r = stick.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, lim = r.width * 0.29, dx = e.clientX - cx, dy = e.clientY - cy, len = Math.hypot(dx, dy), k = len > lim ? lim / len : 1, x = dx * k, y = dy * k;
+    knob.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    const nx = x / lim, ny = y / lim, want = new Set(); if (len > lim * 0.12) { if (ny < -0.34) want.add('KeyW'); if (ny > 0.36) want.add('KeyS'); if (nx > 0.34) want.add('KeyD'); if (nx < -0.34) want.add('KeyA'); }
+    touchSetMove(want);
+  };
+  const end = e => { if (TOUCH.stickId !== e.pointerId) return; TOUCH.stickId = null; knob.style.transform = ''; touchSetMove(new Set()); };
+  stick.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || !touchActive()) return; e.preventDefault(); TOUCH.stickId = e.pointerId; try { stick.setPointerCapture(e.pointerId); } catch { /* no capture */ } setStick(e); });
+  stick.addEventListener('pointermove', e => { if (TOUCH.stickId !== e.pointerId) return; e.preventDefault(); setStick(e); });
+  stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end); stick.addEventListener('lostpointercapture', end);
+  stick.addEventListener('contextmenu', e => e.preventDefault());
+  const btn = (id, down) => {
+    const b = $(id); if (!b) return;
+    const up = e => { if (TOUCH.btnIds.get(e.pointerId) !== id) return; TOUCH.btnIds.delete(e.pointerId); b.classList.remove('on'); };
+    b.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || !touchActive()) return; e.preventDefault(); TOUCH.btnIds.set(e.pointerId, id); b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch { /* no capture */ } down(e); });
+    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+    b.addEventListener('contextmenu', e => e.preventDefault());
+  };
+  btn('tFire', () => { INPUT.fire = true; });
+  btn('tUse', () => { INPUT.use = true; });
+  btn('tJump', () => { INPUT.jump = true; });
+  btn('tReload', () => { INPUT.reload = true; });
+  btn('tGun', () => { INPUT.gun = true; });
+  btn('tTake', () => { INPUT.take = true; });
+  btn('tPick', () => { INPUT.pick = GUN.id === 'colt' && PURSE.long ? 2 : 1; });
+  btn('tAim', () => { INPUT.aim = !INPUT.aim; });
+  const gait = $('tGait');
+  const endGait = () => { if (!TOUCH.gaitDown) return; TOUCH.gaitDown = false; if (!(CW.mode === 'foot' && TOUCH.run)) KEYS.delete('ShiftLeft'); };
+  gait.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || !touchActive()) return; e.preventDefault(); try { gait.setPointerCapture(e.pointerId); } catch { /* no capture */ }
+    if (CW.mode === 'foot') { TOUCH.run = !TOUCH.run; touchSyncKeys(); } else { TOUCH.gaitDown = true; KEYS.add('ShiftLeft'); INPUT.gait = true; } });
+  gait.addEventListener('pointerup', endGait); gait.addEventListener('pointercancel', endGait); gait.addEventListener('lostpointercapture', endGait);
+  gait.addEventListener('contextmenu', e => e.preventDefault());
+  addEventListener('pointerup', e => { if (TOUCH.btnIds.get(e.pointerId) === 'tGait' || e.pointerType !== 'mouse') endGait(); });
+}
+$('tMap').addEventListener('click', () => { if (touchActive()) openMap(); });
+$('tQuests').addEventListener('click', () => { if (touchActive()) openQuestBoard(); });
+$('tMenu').addEventListener('click', () => { if (GAME.started && touchActive()) openMenu(); });
+$('mapClose').addEventListener('click', closeMap);
+$('qboardClose').addEventListener('click', closeQuestBoard);
+$('mapZoomIn').addEventListener('click', () => { MAP.k = clamp(MAP.k * 1.3, 0.45, 5); drawMap(); });
+$('mapZoomOut').addEventListener('click', () => { MAP.k = clamp(MAP.k / 1.3, 0.45, 5); drawMap(); });
+
+/* touch: drag on the canvas to look around, pan/pinch the map, swipe the quest cards */
+cv.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' || !GAME.started) return;
+  touchEnable();
+  if (QBOARD.on) { TOUCH.lookId = e.pointerId; TOUCH.lx = e.clientX; TOUCH.ly = e.clientY; try { cv.setPointerCapture(e.pointerId); } catch { /* no capture */ } e.preventDefault(); return; }
+  if (MAP.on) {
+    TOUCH.pts.set(e.pointerId, { x: e.clientX, y: e.clientY, moved: 0, t: performance.now() });
+    if (TOUCH.pts.size === 2) { const [a, b] = [...TOUCH.pts.values()]; TOUCH.pinch = Math.hypot(a.x - b.x, a.y - b.y); } else TOUCH.pinch = 0;
+    try { cv.setPointerCapture(e.pointerId); } catch { /* no capture */ } e.preventDefault(); return;
+  }
+  if (!touchActive()) return;
+  TOUCH.lookId = e.pointerId; TOUCH.lx = e.clientX; TOUCH.ly = e.clientY;
+  try { cv.setPointerCapture(e.pointerId); } catch { /* no capture */ } e.preventDefault();
+});
+cv.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse') return;
+  if (QBOARD.on) {
+    if (TOUCH.lookId !== e.pointerId) return; const dx = e.clientX - TOUCH.lx; TOUCH.lx = e.clientX; TOUCH.ly = e.clientY; $('qboardCards').scrollLeft -= dx; e.preventDefault(); return;
+  }
+  if (MAP.on) {
+    const p = TOUCH.pts.get(e.pointerId); if (!p) return; e.preventDefault();
+    if (TOUCH.pts.size >= 2) { TOUCH.pts.get(e.pointerId).x = e.clientX; TOUCH.pts.get(e.pointerId).y = e.clientY; const [a, b] = [...TOUCH.pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (TOUCH.pinch > 0 && d > 0) MAP.k = clamp(MAP.k * d / TOUCH.pinch, 0.45, 5); TOUCH.pinch = d; return; }
+    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; p.moved += Math.abs(dx) + Math.abs(dy); if (p.moved > 5) panMap(dx, dy); return;
+  }
+  if (TOUCH.lookId !== e.pointerId) return;
+  const dx = e.clientX - TOUCH.lx, dy = e.clientY - TOUCH.ly; TOUCH.lx = e.clientX; TOUCH.ly = e.clientY;
+  const k = lerp(1, 0.42, CAM.aim) * SET.sens; CAM.yaw -= dx * 0.0042 * k; CAM.pitch = clamp(CAM.pitch + dy * 0.0038 * k * (SET.invY ? -1 : 1), -0.55, 1.2); INPUT.mouseActive = 1.5; e.preventDefault();
+});
+{
+  const end = e => {
+    if (e.pointerType === 'mouse') return;
+    if (TOUCH.lookId === e.pointerId) TOUCH.lookId = null;
+    if (MAP.on && TOUCH.pts.has(e.pointerId)) {
+      const p = TOUCH.pts.get(e.pointerId); TOUCH.pts.delete(e.pointerId);
+      if (e.type === 'pointerup' && TOUCH.pts.size === 0 && p.moved < 8 && performance.now() - p.t < 400) markMapAt(e.clientX, e.clientY);
+      if (TOUCH.pts.size < 2) TOUCH.pinch = 0;
+    }
+  };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+}
 function camRoom(o, d, max) { // how far the camera can go before a wall, trunk or bank gets in the way
   let t = max; const r = 0.22;
   COL.ray(o, d, max, c => {
@@ -115,11 +243,7 @@ function updateHud(dt) {
   else if (CW.mode === 'ride' && Math.abs(HS.speed) < 1.5) p = `<b>${keyName('KeyE')}</b> — zsiądź`;
   if (GUN.reload) p = 'Ładuję… ' + loaded() + '/' + ARMS[GUN.id].cap; else if (GUN.want && loaded() === 0) p = GUN.spare > 0 ? `<b>${keyName('KeyR')}</b> — przeładuj` : GUN.id === 'colt' ? 'Brak naboi. Uzupełnisz je w chacie.' : 'Brak naboi. Kupisz je u rusznikarza w Suchym Potoku.';
   const hu = CW.mode === 'foot' && !GUN.reload ? footUse(false) : ''; if (hu && hu !== ' ') { const g = CART.cargo.length && !(nearHorse() && !GAME.carry) ? cartUnload(false) : ''; p = `<b>${keyName('KeyE')}</b> — ${hu}` + (g ? ` &nbsp; <b>${keyName('KeyG')}</b> — ${g}` : ''); } if (VIT.ko) p = '';
-  const g = CW.mode === 'ride' ? gaitName(HS.speed) + '|' + Math.round(Math.abs(HS.speed) * 3.6) + ' km/h' + (HS.tired ? ' · koń zmęczony' : '') + (HS.lame ? ' · koń ranny' : '') : '', s = p + '#' + g;
-  if (s !== hudCache) {
-    hudCache = s; $prompt.innerHTML = p; $prompt.style.display = p ? 'block' : 'none'; $gait.style.display = g ? 'block' : 'none';
-    if (g) { const [n, v] = g.split('|'); $gaitName.textContent = n; $gaitSpeed.textContent = v; }
-  }
+  if (p !== hudCache) { hudCache = p; $prompt.innerHTML = p; $prompt.style.display = p ? 'block' : 'none'; }
   const on = GUN.want || GUN.draw > 0, k = [GUN.rounds.join(''), GUN.spare, on, GUN.score, GUN.kills, !!GUN.over, GUN.id].join();
   if (PURSE.money !== drawnMoney) { drawnMoney = PURSE.money; $('money').textContent = dollars(PURSE.money); }
   if (k !== gunCache) {
@@ -139,7 +263,7 @@ function step(dt) {
   updateGun(dt, t);
   for (let i = 0; i < n; i++) { updateHorseMotion(h, CW.mode === 'ride'); updateCart(h); animateHorse(t, h, CW.mode === 'ride'); HORSE.group.updateMatrixWorld(true); updateTouch(h); updateCowboy(h, t); }
   updateOutfit(dt, t); updateVitals(dt); updateReins(dt); updateWeeds(dt, t); updatePlaces(dt, t); updateHouse(dt, t); updateTown(dt, t); updateFolk(dt, t); updateShops(dt); updateQuests(dt); updateAnimals(dt, t); updateHunt(dt, t);
-  updateCamera(dt); updateSun(dt); updateGrass(CW.pos.x, CW.pos.z); FXU.uTime.value = t; updateHud(dt); updateGauges(); drawMini(dt); updateAmbience(dt, t); updateSave(dt); cartSound(CART.v || 0, CART.g ? CART.g.position : CW.pos, CART.hitched && !CART.roll); updateSpeech();
+  updateCamera(dt); updateSun(dt); updateGrass(CW.pos.x, CW.pos.z); FXU.uTime.value = t; updateHud(dt); updateGauges(); touchTick(); drawMini(dt); updateAmbience(dt, t); updateSave(dt); cartSound(CART.v || 0, CART.g ? CART.g.position : CW.pos, CART.hitched && !CART.roll); updateSpeech();
 }
 const FPS = { n: 0, t: 0 }, $fps = $('fps'), clock = new THREE.Clock(); let perfT = -3, perfN = 0;
 function frame() {
@@ -154,21 +278,22 @@ function frame() {
   }
   if (!GAME.started && GAME.entered) { render(); return; } // paused
   if (MAP.on) { drawMap(); return; }
+  if (QBOARD.on) return;
   GAME.entered = GAME.started; step(dt); render();
 }
 function teleport(x, z) { CW.pos.set(x, 0, z); CW.y = groundAt(x, z); CW.vel.set(0, 0, 0); CW.grounded = true; CAM.init = false; CW.stepped = false; for (const F of CW.feet) F.init = false; updateGrass(x, z, true); }
-window.__game = { CART, SHOP, VIT_: VIT, QUEST, questUse, questTalk, acceptQuest, hitch, unhitch, cartUse, cartLoad, cartUnload, townUse, folkUse, placeCart, cartFree, heightAt, collide, TOWN, LOTS, street, townRay, roomAt, fromLot, toLot, FOLK, TRAILS, GRASS, CLUMP, TUFT, groundInfo, sodAt, LAND, GROUND, LANDTEX, VIEW, SCAT, SCOPE, desertAt, woodAt, VIT, MAP, harm, unloadGame, openMap, closeMap, drawMap, drawMini, neighSound, bisonSound, howlSound, hoofSound, shotSound, SITE, PLACES, BAG, STAINS, KIND, gameUse, footUse, showFoot, woundAt, putDown, PURSE, ARMS, RACK, selectGun, carryLong, openShop, closeShop, buy, gameWorth, sellGame, underCross, hitPlate, AU, sample, ANIMALS, HERDS, BIRDS, WILD, fell, flee, placeHerd, hitAnimal, HOUSE, MOVERS, FLOORS, fromHouse, toHouse, houseUse, groundAt, TREES, GAME, SUNF, SAVE, SET, snapGame, applyGame, saveGame, loadGame, nextHat, PURSE, BAG, CART, FIT, HATS, wearHat, updateOutfit, SPEECH, speak, gabble, gabLine, HS, CW, CAM, KEYS, INPUT, GUN, FX, BODIES, PLATES, TABLES, RANGE, WATER, COL, WEEDS, TRAIL, SUNF, POST, THREE, scene, camera, renderer, tNum, SADDLE, LEGS, step, render, teleport, heightAt, trace, horsePointWorld,
+window.__game = { CART, SHOP, VIT_: VIT, QUEST, QBOARD, questUse, questTalk, acceptQuest, openQuestBoard, closeQuestBoard, drawQuestBoard, hitch, unhitch, cartUse, cartLoad, cartUnload, townUse, folkUse, placeCart, cartFree, heightAt, collide, TOWN, LOTS, street, townRay, roomAt, fromLot, toLot, FOLK, TRAILS, GRASS, CLUMP, TUFT, groundInfo, sodAt, LAND, GROUND, LANDTEX, VIEW, SCAT, SCOPE, desertAt, woodAt, VIT, MAP, harm, unloadGame, openMap, closeMap, drawMap, drawMini, neighSound, bisonSound, howlSound, hoofSound, shotSound, SITE, PLACES, BAG, STAINS, KIND, gameUse, footUse, showFoot, woundAt, putDown, PURSE, ARMS, RACK, selectGun, carryLong, openShop, closeShop, buy, gameWorth, sellGame, underCross, hitPlate, AU, sample, ANIMALS, HERDS, BIRDS, WILD, fell, flee, placeHerd, hitAnimal, HOUSE, MOVERS, FLOORS, fromHouse, toHouse, houseUse, groundAt, TREES, GAME, SUNF, SAVE, SET, snapGame, applyGame, saveGame, loadGame, nextHat, PURSE, BAG, CART, FIT, HATS, wearHat, updateOutfit, SPEECH, speak, gabble, gabLine, HS, CW, CAM, KEYS, INPUT, GUN, FX, BODIES, PLATES, TABLES, RANGE, WATER, COL, WEEDS, TRAIL, SUNF, POST, THREE, scene, camera, renderer, tNum, SADDLE, LEGS, step, render, teleport, heightAt, trace, horsePointWorld,
   get HORSE() { return HORSE; }, get COW() { return COW; } };
 
 $('shopClose').addEventListener('click', closeShop);
 /* pause menu: the same panel as the main menu, over the game */
-function openMenu() { hush(); saveGame('auto'); window.SAVES.draw(); cartSound(0, CW.pos, false); $('start').classList.add('open'); $('play').textContent = 'Wróć do gry'; const sub = $('sub'); sub.hidden = false; sub.textContent = 'Pauza'; GAME.started = false; KEYS.clear(); INPUT.aim = INPUT.fire = false; if (locked()) document.exitPointerLock(); }
-function backToGame() { if (!GAME.ready) return; $('start').classList.remove('open'); GAME.started = true; grabMouse(); }
+function openMenu() { hush(); saveGame('auto'); window.SAVES.draw(); touchCancel(); document.body.classList.add('menuopen'); cartSound(0, CW.pos, false); $('start').classList.add('open'); $('play').textContent = 'Wróć do gry'; const sub = $('sub'); sub.hidden = false; sub.textContent = 'Pauza'; GAME.started = false; KEYS.clear(); INPUT.aim = INPUT.fire = false; if (locked()) document.exitPointerLock(); }
+function backToGame() { if (!GAME.ready) return; $('start').classList.remove('open'); document.body.classList.remove('menuopen'); GAME.started = true; grabMouse(); }
 $('play').addEventListener('click', backToGame);
 // the menu (head.html) asks for these once the game runs
 window.GAMEAPI = { ready: () => GAME.ready, save: saveGame, load: slot => { const ok = loadGame(slot); if (ok) { backToGame(); toast(slot === 'new' ? 'Nowa gra. Powodzenia!' : 'Gra wczytana.'); } return ok; } };
 function nextHat() { const k = Object.keys(HATS), i = (k.indexOf(COW.hatId) + 1) % k.length; SET.hat = k[i]; saveSet(); wearHat(k[i]); leatherSound(); toast('Kapelusz: ' + HATS[k[i]].name.toLowerCase() + '.'); }
-document.addEventListener('pointerlockchange', () => { if (locked() || !GAME.started || !GAME.ready) return; if (MAP.on) closeMap(); else if (performance.now() - (MAP.shut || -1e4) > 400) openMenu(); });
+document.addEventListener('pointerlockchange', () => { if (document.body.classList.contains('touch') || locked() || !GAME.started || !GAME.ready) return; if (MAP.on) closeMap(); else if (QBOARD.on) closeQuestBoard(); else if (performance.now() - Math.max(MAP.shut || -1e4, QBOARD.shut || -1e4) > 400) openMenu(); });
 $('optVol').addEventListener('input', () => { if (AU.master && !AU.muted) AU.master.gain.value = SET.vol; });
 function enterGame() { // the click that ends the loading screen also captures the mouse and unlocks the sound
   if (GAME.started || !$('loader').classList.contains('ready')) return; $('loader').classList.remove('ready'); $('loader').classList.add('done'); GAME.started = true; initAudio(); grabMouse();

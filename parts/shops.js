@@ -49,8 +49,8 @@ function gossip() { // the barman has seen a herd: it goes on the map
   toast((h.kind === 'deer' ? 'Barman: widziano tam stado jeleni.' : 'Barman: pasą się tam bizony.') + ' Miejsce jest na mapie.'); closeShop();
 }
 const GREET = { guns: 'Witam. Czego szukasz?', bank: 'Dzień dobry. Wpłata czy wypłata?', bar: 'Siadaj. Co podać?', trade: 'Dzień dobry! Co tam masz?' };
-function openShop(kind = 'rack') { const who = FOLK.list.find(F => F.clerk === kind); if (who && SHOP.met !== kind + (GAME.t / 60 | 0)) { SHOP.met = kind + (GAME.t / 60 | 0); speak(who, GREET[kind]); } SHOP.kind = kind; drawShop(); $('shop').hidden = false; GAME.started = false; GAME.shop = true; KEYS.clear(); INPUT.aim = INPUT.fire = false; if (locked()) document.exitPointerLock(); }
-function closeShop() { if (!GAME.shop) return; $('shop').hidden = true; GAME.shop = false; GAME.started = true; grabMouse(); }
+function openShop(kind = 'rack') { const who = FOLK.list.find(F => F.clerk === kind); if (who && SHOP.met !== kind + (GAME.t / 60 | 0)) { SHOP.met = kind + (GAME.t / 60 | 0); speak(who, GREET[kind]); } document.body.classList.add('overlayopen'); touchCancel(); SHOP.kind = kind; drawShop(); $('shop').hidden = false; GAME.started = false; GAME.shop = true; KEYS.clear(); INPUT.aim = INPUT.fire = false; if (locked()) document.exitPointerLock(); }
+function closeShop() { if (!GAME.shop) return; $('shop').hidden = true; GAME.shop = false; GAME.started = true; document.body.classList.remove('overlayopen'); grabMouse(); }
 function buy(id, what) {
   const W = ARMS[id]; if (what === 'gun') { if (PURSE.own[id] || !pay(W.price)) return; PURSE.own[id] = 1; PURSE.spare[id] = W.pack; carryLong(id); clankSound(CW.pos, 0.4); }
   else { const have = PURSE.spare[id] || 0; if (!PURSE.own[id] || have >= W.max || !pay(W.cost)) return; PURSE.spare[id] = Math.min(W.max, have + W.pack); savePurse(); }

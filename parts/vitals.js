@@ -43,8 +43,18 @@ function poseCollapse() { // knees give way, then he goes over on his face
 }
 /* ---------------- gauges beside the map ---------------- */
 function updateGauges() {
-  const set = (id, v, low) => { const k = Math.round(v * 100) + (low ? 'L' : ''); if (VIT.ring[id] === k) return; VIT.ring[id] = k; const e = $(id); e.querySelector('.val').style.strokeDashoffset = (100 - v * 100).toFixed(1); e.classList.toggle('low', !!low); e.setAttribute('aria-label', e.dataset.n + ' ' + Math.round(v * 100) + '%'); };
-  set('gHp', CW.hp, CW.hp < 0.3); set('gSt', CW.stam, CW.tired); set('gHHp', HS.hp, HS.lame || HS.hp < 0.3); set('gHSt', HS.stam, HS.tired);
+  const gc = (a, b, k) => `rgb(${Math.round(lerp(a[0], b[0], k))},${Math.round(lerp(a[1], b[1], k))},${Math.round(lerp(a[2], b[2], k))})`;
+  const set = (id, v, low, hot) => {
+    const hk = Math.round(clamp(hot || 0, 0, 1) * 40), k = Math.round(v * 100) + (low ? 'L' : '') + '|' + hk;
+    if (VIT.ring[id] === k) return; VIT.ring[id] = k; const e = $(id), val = e.querySelector('.val'), ic = e.querySelector('.ic');
+    val.style.strokeDashoffset = (100 - v * 100).toFixed(1); e.classList.toggle('low', !!low);
+    val.style.stroke = low || hk <= 0 ? '' : gc([255, 243, 218], [255, 208, 40], hk / 40);
+    ic.style.fill = low || hk <= 0 ? '' : gc([255, 243, 218], [255, 212, 70], hk / 40);
+    e.setAttribute('aria-label', e.dataset.n + ' ' + Math.round(v * 100) + '%');
+  };
+  // the faster he goes, the yellower the ring: horse white at a trot, a little yellow at a gallop, full yellow at a full gallop
+  const cowHot = CW.mode === 'foot' ? smoothstep(2.5, 4.7, CW.speed) : 0, horseHot = smoothstep(5.0, 10.5, Math.abs(HS.speed));
+  set('gHp', CW.hp, CW.hp < 0.3); set('gSt', CW.stam, CW.tired, cowHot); set('gHHp', HS.hp, HS.lame || HS.hp < 0.3); set('gHSt', HS.stam, HS.tired, horseHot);
   const near = CW.mode !== 'foot' || Math.hypot(CW.pos.x - HS.pos.x, CW.pos.z - HS.pos.z) < 12; if (VIT.ring.near !== near) { VIT.ring.near = near; $('horseRow').classList.toggle('off', !near); }
   const red = VIT.ko ? 0 : (1 - smoothstep(0.12, 0.42, CW.hp)) * (0.55 + 0.12 * Math.sin(GAME.t * 5)); if (Math.abs(red - (VIT.ring.red ?? -1)) > 0.01) { VIT.ring.red = red; $('weak').style.opacity = red.toFixed(2); }
 }

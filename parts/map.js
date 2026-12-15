@@ -56,10 +56,15 @@ function drawMini(dt) {
   if (MAP.wp) { const l = Math.hypot(MAP.wp.x - P.x, MAP.wp.z - P.z); if (l < 8) { MAP.wp = null; toast('Jesteś u celu.'); } $('wpDist').textContent = l < 8 ? '' : 'Cel: ' + (l < 1000 ? Math.round(l / 5) * 5 + ' m' : (l / 1000).toFixed(1).replace('.', ',') + ' km'); } else if ($('wpDist').textContent) $('wpDist').textContent = '';
 }
 /* ---------------- the big one: the game waits while it is open ---------------- */
-function openMap() { MAP.on = true; MAP.x = CW.pos.x; MAP.z = CW.pos.z; KEYS.clear(); INPUT.aim = INPUT.fire = false; $('map').hidden = false; drawMap(); }
-function closeMap() { MAP.on = false; MAP.shut = performance.now(); $('map').hidden = true; KEYS.clear(); }
+function openMap() { MAP.on = true; document.body.classList.add('overlayopen'); touchCancel(); MAP.x = CW.pos.x; MAP.z = CW.pos.z; KEYS.clear(); INPUT.aim = INPUT.fire = false; $('map').hidden = false; drawMap(); }
+function closeMap() { MAP.on = false; document.body.classList.remove('overlayopen'); MAP.shut = performance.now(); $('map').hidden = true; KEYS.clear(); }
 function panMap(dx, dy) { const l = MAP.R * 0.97; MAP.x = clamp(MAP.x - dx / MAP.k, -l, l); MAP.z = clamp(MAP.z - dy / MAP.k, -l, l); }
 function markMap() { const w = MAP.wp; MAP.wp = w && Math.hypot(w.x - MAP.x, w.z - MAP.z) < 14 / MAP.k ? null : { x: MAP.x, z: MAP.z }; }
+function markMapAt(clientX, clientY) { // touch: the waypoint goes where the finger tapped
+  const r = $('mapCv').getBoundingClientRect(); if (!r.width || !r.height) return;
+  const x = clamp(MAP.x + (clientX - r.left - r.width / 2) / MAP.k, -MAP.R * 0.97, MAP.R * 0.97), z = clamp(MAP.z + (clientY - r.top - r.height / 2) / MAP.k, -MAP.R * 0.97, MAP.R * 0.97), w = MAP.wp;
+  MAP.wp = w && Math.hypot(w.x - x, w.z - z) < 14 / MAP.k ? null : { x, z };
+}
 function drawMap() {
   if (!MAP.sheet) return; const e = $('mapCv'), d = Math.min(2, window.devicePixelRatio || 1), W = e.clientWidth, H = e.clientHeight; if (!W) return; if (e.width !== Math.round(W * d) || e.height !== Math.round(H * d)) { e.width = Math.round(W * d); e.height = Math.round(H * d); }
   { const r = 520 / 60 / MAP.k, u = (key('KeyD', 'ArrowRight') ? 1 : 0) - (key('KeyA', 'ArrowLeft') ? 1 : 0), v = (key('KeyS', 'ArrowDown') ? 1 : 0) - (key('KeyW', 'ArrowUp') ? 1 : 0); if (u || v) panMap(-u * r * MAP.k, -v * r * MAP.k); }

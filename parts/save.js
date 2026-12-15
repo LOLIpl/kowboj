@@ -27,7 +27,7 @@ function unpackGame(g, how) { // an animal of the same kind is taken off the ran
   revive(A, CW.pos.x, CW.pos.z); A.state = 'dead'; A.hp = 0; A.roll = 1.45; A.die = 5; A.side = 1; A.hits = 1; A.pool = { done: true }; A.carried = how; o.A = A; return o;
 }
 function applyGame(s) {
-  if (!s || s.v !== 1) return false; if (MAP.on) closeMap(); hush(); const fresh = !s.cow, C = s.cow || {}, H = s.horse || {};
+  if (!s || s.v !== 1) return false; if (MAP.on) closeMap(); if (QBOARD.on) closeQuestBoard(); hush(); const fresh = !s.cow, C = s.cow || {}, H = s.horse || {};
   // everything he holds is let go of
   for (const g of [GAME.carry, ...BAG.cargo, ...CART.cargo, ...BAG.rolls]) if (g) { if (g.A) { g.A.carried = null; g.A.gone = true; g.A.group.visible = false; } g.mesh?.removeFromParent(); }
   GAME.carry = null; BAG.list = []; BAG.cargo = []; BAG.rolls = []; CART.cargo = []; BAG.skin = null; CW.vault = null; CW.mv = null; CW.hand.on = 0; INPUT.aim = INPUT.fire = INPUT.use = INPUT.jump = false; GUN.reload = null; holsterNow(); GUN.id = 'colt'; COW.gun = COW.guns.colt;

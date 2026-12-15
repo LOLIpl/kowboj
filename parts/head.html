@@ -2,13 +2,13 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="icon" href="data:,">
 <title>Kowboj · Three.js</title>
 <style>
   :root { --menu-bg: url("%%MENU_BG%%"); }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000; } /* black on purpose: leaf edges leave partial alpha in the canvas */
-  canvas { display: block; } #map kbd { padding: 1px 6px; border: 1px solid #7d5f41; border-radius: 4px; background: #3b2818; font: 600 12px/1.4 ui-monospace, monospace; }
+  canvas { display: block; } #map kbd, #qboard kbd { padding: 1px 6px; border: 1px solid #7d5f41; border-radius: 4px; background: #3b2818; font: 600 12px/1.4 ui-monospace, monospace; }
   .ui { font: 500 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   #loader, #start { position: fixed; inset: 0; z-index: 5; color: #f7ead2; overflow: hidden; user-select: none; }
   #loader::before, #start::before { content: ""; position: absolute; inset: -2%; background: #3a2a1c var(--menu-bg) center / cover; }
@@ -50,21 +50,21 @@
   #keys { display: grid; grid-template-columns: 1fr auto; gap: 5px 14px; align-items: center; }
   #menu section button { font: 600 14px/1.3 inherit; font-family: inherit; min-width: 96px; padding: 5px 10px; background: #3b2818; color: #ffc766; border: 1px solid #7d5f41; border-radius: 4px; cursor: pointer; }
   #menu section button:hover, #menu section button:focus-visible { border-color: #ffc766; outline: none; } #menu section button.wait { background: #d99a3c; color: #24140a; }
-  #purse { position: fixed; left: 16px; top: 12px; z-index: 3; color: #fff6e8; text-shadow: 0 1px 4px rgba(0,0,0,.6); pointer-events: none; } #purse b { font-size: 22px; } #purse span { display: block; font-size: 13px; }
+  #purse { position: fixed; left: 18px; width: 176px; bottom: 200px; z-index: 3; text-align: center; color: #fff6e8; text-shadow: 0 1px 4px rgba(0,0,0,.6); pointer-events: none; } #purse b { font-size: 20px; } #purse span { display: block; font-size: 12px; }
   #toast { position: fixed; left: 50%; top: 13%; transform: translateX(-50%); z-index: 3; max-width: 80vw; padding: 9px 18px; color: #fff6e8; background: rgba(20,12,6,.62); border-radius: 6px; font-size: 16px; opacity: 0; transition: opacity .3s; pointer-events: none; } #toast.on { opacity: 1; }
-  #quests { position: fixed; left: 50%; top: 8px; transform: translateX(-50%); z-index: 3; display: none; width: min(460px, 44vw); color: #fff6e8; text-shadow: 0 1px 4px rgba(0,0,0,.85); pointer-events: none; }
-  #quests .q { margin: 0 auto 3px; padding: 4px 10px 5px; background: rgba(20,12,6,.58); border-left: 3px solid #d99a3c; border-radius: 0 4px 4px 0; font-size: 12.5px; line-height: 1.35; }
-  #quests .q b { display: block; font: 700 13px/1.25 Rockwell, "Roboto Slab", Georgia, serif; color: #f6dfb2; letter-spacing: .015em; }
-  #quests .q span { display: block; color: #e2cfaa; font-size: 11.5px; }
-  #quests .q.done { border-left-color: #8fbc72; } #quests .q.done span { color: #b9d69f; }
-  @media (max-width: 900px) { #quests { width: min(360px, 62vw); } #quests .q { font-size: 11.5px; } }
+  #quests { position: fixed; left: 12px; top: 10px; z-index: 3; display: none; width: min(230px, 40vw); color: #fff6e8; text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 6px rgba(0,0,0,.55); pointer-events: none; }
+  #quests .q { margin: 0 0 4px; padding: 0; background: none; border: 0; font-size: 10.5px; line-height: 1.3; }
+  #quests .q b { display: block; font: 700 11.5px/1.25 Rockwell, "Roboto Slab", Georgia, serif; color: #f6dfb2; letter-spacing: .01em; }
+  #quests .q span { display: block; color: #e9d9b8; font-size: 10px; }
+  #quests .q.done span { color: #b9d69f; }
+  @media (max-width: 900px) { #quests { width: min(190px, 52vw); } #quests .q { font-size: 9.5px; } #quests .q b { font-size: 10.5px; } }
   #shop { position: fixed; inset: 0; z-index: 4; background: rgba(18,10,5,.55); display: flex; align-items: center; justify-content: center; } #shop[hidden] { display: none; }
   #shop > div { width: min(680px, 92vw); max-height: 88vh; overflow-y: auto; box-sizing: border-box; padding: 22px 26px; color: #f7ead2; background: #24160c; border-left: 4px solid #d99a3c; }
   #shop h2 { margin: 0; font: 800 28px/1.2 Rockwell, "Roboto Slab", "Bookman Old Style", Georgia, serif; color: #f6dfb2; } #shop header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; } #shopMoney { font-size: 22px; font-weight: 700; color: #ffc766; }
   #shop .arm { display: grid; grid-template-columns: 1fr 180px 190px; gap: 10px; align-items: center; padding: 12px 0; border-top: 1px solid rgba(247,234,210,.16); } #shop .arm b { font-size: 16px; } #shop .arm small { display: block; font-size: 13px; color: #d9c39b; } @media (max-width: 640px) { #shop .arm { grid-template-columns: 1fr 1fr; } #shop .arm > div { grid-column: 1 / -1; } }
   #shop button { font: 600 14px/1.3 inherit; font-family: inherit; padding: 8px 10px; background: #3b2818; color: #ffc766; border: 1px solid #7d5f41; border-radius: 4px; cursor: pointer; } #shop button:hover:enabled, #shop button:focus-visible { border-color: #ffc766; outline: none; } #shop button:disabled { color: #a08a6a; border-color: #4c3826; cursor: default; } #shop p { margin: 14px 0; font-size: 13.5px; color: #d9c39b; }
   #mini { position: fixed; left: 18px; bottom: 18px; z-index: 3; width: 176px; height: 176px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(30,18,8,.75), 0 3px 14px rgba(0,0,0,.45); opacity: .94; pointer-events: none; }
-  #wpDist { position: fixed; left: 18px; width: 176px; bottom: 200px; z-index: 3; text-align: center; color: #fff6e8; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,.8); pointer-events: none; }
+  #wpDist { position: fixed; left: 18px; width: 176px; bottom: 250px; z-index: 3; text-align: center; color: #fff6e8; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,.8); pointer-events: none; }
   #vitals { position: fixed; left: 204px; bottom: 18px; z-index: 3; display: grid; gap: 6px; color: #fff6e8; pointer-events: none; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
   #vitals div { display: flex; align-items: center; gap: 6px; transition: opacity .4s; } #vitals .off { opacity: 0; } #vitals span { font-size: 12.5px; }
   #vitals svg { width: 42px; height: 42px; } #vitals .bg { fill: rgba(24,14,7,.62); stroke: rgba(255,246,232,.22); stroke-width: 3.2; } #vitals .ic { fill: #fff3da; }
@@ -73,26 +73,37 @@
   #weak, #fade { position: fixed; inset: 0; pointer-events: none; opacity: 0; } #weak { z-index: 2; background: radial-gradient(ellipse at center, rgba(70,6,0,0) 45%, rgba(70,6,0,.8) 100%); } #fade { z-index: 4; background: #000; }
   #map { position: fixed; inset: 0; z-index: 4; background: #24160c; pointer-events: none; } #map[hidden] { display: none; }
   #map canvas { position: absolute; inset: 26px 26px 62px; width: calc(100% - 52px); height: calc(100% - 88px); box-shadow: 0 0 0 3px #120a05, 0 0 60px rgba(0,0,0,.6); } #map p { position: absolute; left: 26px; right: 26px; bottom: 18px; margin: 0; color: #f0dfc0; font-size: 15px; text-align: center; }
-  @media (max-width: 900px) { #help { left: 16px; right: 16px; bottom: 206px; } #mini { width: 132px; height: 132px; } #vitals { left: 160px; } #wpDist { width: 132px; bottom: 156px; } }
-  #fps { position: fixed; left: 16px; top: 64px; z-index: 3; color: #fff6e8; text-shadow: 0 1px 3px #000; font-size: 13px; pointer-events: none; display: none; }
+  #map .tmap, #qboard .qclose { display: none; }
+  body.touch #map .tmap { display: block; position: absolute; z-index: 1; pointer-events: auto; touch-action: manipulation; font: 700 16px/1 inherit; font-family: inherit; color: #f6dfb2; background: #3b2818; border: 1px solid #7d5f41; border-radius: 8px; min-width: 44px; height: 44px; padding: 0 12px; }
+  body.touch #mapClose { right: 36px; top: 34px; } body.touch #mapZoomIn { right: 36px; bottom: 78px; } body.touch #mapZoomOut { right: 88px; bottom: 78px; }
+  body.touch #qboard .qclose { display: block; pointer-events: auto; touch-action: manipulation; font: 600 13px/1.2 inherit; font-family: inherit; padding: 8px 12px; background: #3b2818; color: #ffc766; border: 1px solid #7d5f41; border-radius: 6px; }
+  #qboard { position: fixed; inset: 0; z-index: 4; background: rgba(18,10,5,.9); color: #f7ead2; display: flex; flex-direction: column; gap: 14px; padding: 26px 34px 16px; box-sizing: border-box; pointer-events: none; }
+  #qboard[hidden] { display: none; }
+  #qboard header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  #qboard h2 { margin: 0; font: 800 30px/1.1 Rockwell, "Roboto Slab", "Bookman Old Style", Georgia, serif; color: #f6dfb2; text-shadow: 0 2px 0 #4a2410, 0 8px 24px rgba(0,0,0,.5); }
+  #qboard header span { color: #d9c39b; font-size: 14px; margin-left: auto; }
+  #qboardCards { flex: 1; min-height: 0; display: flex; flex-direction: row; align-items: stretch; gap: 18px; overflow-x: auto; overflow-y: hidden; padding: 10px 2px 12px; scrollbar-color: #7d5f41 #2a1a0e; }
+  #qboardCards .qcard { position: relative; flex: 0 0 clamp(240px, 26vw, 330px); display: flex; flex-direction: column; gap: 8px; padding: 20px 18px 16px; background: #e9d8b2; color: #2c1c10; border-radius: 2px; box-shadow: 0 3px 0 #b89b6b, 0 12px 24px rgba(0,0,0,.5); }
+  #qboardCards .qcard::before { content: ""; position: absolute; left: 50%; top: 7px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: #7a2a1c; box-shadow: 0 1px 2px rgba(0,0,0,.5); }
+  #qboardCards .qcard.active { background: #f2e5c4; }
+  #qboardCards .qtag { margin-top: 6px; font: 700 10px/1 ui-monospace, monospace; letter-spacing: .12em; color: #7a5a34; }
+  #qboardCards .qcard.active .qtag { color: #2f6b2a; }
+  #qboardCards .qcard h3 { margin: 0; font: 800 21px/1.15 Rockwell, "Roboto Slab", "Bookman Old Style", Georgia, serif; color: #3a2110; }
+  #qboardCards .qreward { align-self: flex-start; font: 800 17px/1.2 Rockwell, Georgia, serif; color: #fff3da; background: #7a2a1c; padding: 4px 10px; border-radius: 3px; }
+  #qboardCards .qwhat { margin: 0; font-weight: 700; font-size: 15px; color: #5a2e12; }
+  #qboardCards .qstory { margin: 0; flex: 1; font-size: 13.5px; line-height: 1.5; color: #3a2a1c; }
+  #qboardCards .qwhere { margin: 0; padding: 6px 9px; background: rgba(122,42,28,.10); border-left: 3px solid #7a2a1c; font-size: 12.5px; line-height: 1.4; color: #3a2a1c; }
+  #qboardCards .qwhere b { color: #7a2a1c; }
+  #qboardCards .qempty { color: #d9c39b; font-size: 15px; }
+  #qboard footer { margin: 0; text-align: center; color: #e3cfa9; font-size: 14px; }
+  @media (max-width: 900px) { #mini { width: 132px; height: 132px; } #vitals { left: 160px; } #wpDist { width: 132px; bottom: 206px; } #purse { width: 132px; bottom: 156px; } }
+  #fps { position: fixed; right: 18px; bottom: 16px; z-index: 3; color: #fff6e8; text-shadow: 0 1px 3px #000; font-size: 13px; pointer-events: none; display: none; }
   #toMain { display: none; } body.ingame #toMain { display: block; } body.ingame .gfx { display: none !important; }
-  body:not(.ingame) #purse, body:not(.ingame) #help, body:not(.ingame) #mini, body:not(.ingame) #vitals, body:not(.ingame) canvas { visibility: hidden; }
-  #help {
-    position: fixed; left: 352px; right: 190px; bottom: 14px; z-index: 3; color: rgba(255,250,240,.92);
-    text-shadow: 0 1px 3px rgba(0,0,0,.6); font-size: 12.5px; line-height: 1.6; user-select: none; pointer-events: none;
-  }
-  #help kbd { display: inline-block; min-width: 14px; padding: 0 5px; border: 1px solid rgba(255,255,255,.55); border-radius: 4px;
-    background: rgba(0,0,0,.25); font: 600 11px/1.5 ui-monospace, monospace; text-align: center; }
+  body:not(.ingame) #purse, body:not(.ingame) #mini, body:not(.ingame) #vitals, body:not(.ingame) canvas { visibility: hidden; }
   #prompt {
     position: fixed; left: 50%; bottom: 18%; transform: translateX(-50%); z-index: 3; color: #fff; padding: 7px 14px;
     background: rgba(20,12,6,.45); border-radius: 6px; font-size: 15px; display: none; pointer-events: none;
   }
-  #gait {
-    position: fixed; right: 18px; bottom: 16px; z-index: 3; color: #fff6e8; text-align: right; pointer-events: none;
-    text-shadow: 0 1px 4px rgba(0,0,0,.6); display: none;
-  }
-  #gait b { font-size: 22px; letter-spacing: .06em; display: block; }
-  #gait span { font-size: 12px; opacity: .85; }
   #cross { position: fixed; left: 50%; top: 50%; width: 0; height: 0; z-index: 3; opacity: 0; pointer-events: none; --s: 12px; color: rgba(255,250,240,.92); }
   #cross i { position: absolute; background: currentColor; box-shadow: 0 0 2px rgba(0,0,0,.75); }
   #cross i:nth-child(1) { width: 2px; height: 2px; left: -1px; top: -1px; }
@@ -115,6 +126,41 @@
   #cyl circle.full { fill: #d8a64a; stroke: #f6dc9c; }
   #ammo b { font-size: 20px; display: block; line-height: 1.1; }
   #ammo span { font-size: 12px; opacity: .85; }
+
+  /* touch controls (phone / tablet) */
+  #touch { display: none; pointer-events: none; }
+  body.touch.ingame:not(.menuopen):not(.overlayopen) #touch { display: block; }
+  body.touch { -webkit-tap-highlight-color: transparent; }
+  body.touch canvas { touch-action: none; }
+  #tTop { position: fixed; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 3; display: flex; gap: 6px; }
+  #tTop button { pointer-events: auto; touch-action: manipulation; font: 700 12px/1 inherit; font-family: inherit; color: #f7ead2; background: rgba(20,12,6,.55); border: 1px solid rgba(247,234,210,.35); border-radius: 16px; padding: 7px 12px; }
+  #tTop button:active { background: rgba(217,154,60,.6); }
+  #tStick { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 3; width: 128px; height: 128px; border-radius: 50%; background: rgba(20,12,6,.34); border: 2px solid rgba(255,246,232,.35); box-shadow: 0 2px 12px rgba(0,0,0,.35); pointer-events: auto; touch-action: none; }
+  #tKnob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(255,243,218,.55); border: 2px solid rgba(255,246,232,.75); box-shadow: 0 2px 8px rgba(0,0,0,.4); pointer-events: none; will-change: transform; }
+  #tPad { position: fixed; right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); z-index: 3; display: grid; grid-template-columns: 50px 50px 62px; grid-template-rows: 44px 50px 62px; gap: 6px; align-items: center; justify-items: center; pointer-events: none; }
+  .tbtn { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; display: flex; align-items: center; justify-content: center; text-align: center; width: 50px; height: 50px; border-radius: 50%; color: #fff6e8; background: rgba(20,12,6,.5); border: 1.5px solid rgba(255,246,232,.4); font: 700 11px/1.1 inherit; font-family: inherit; text-shadow: 0 1px 3px rgba(0,0,0,.8); padding: 0; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+  .tbtn.small { width: 44px; height: 44px; font-size: 10px; }
+  .tbtn.big { width: 62px; height: 62px; font-size: 13px; background: rgba(122,42,28,.62); border-color: rgba(255,214,160,.55); }
+  .tbtn.on { background: rgba(217,154,60,.75); border-color: #ffe2a8; color: #24140a; text-shadow: none; }
+  .tbtn:active { background: rgba(217,154,60,.55); }
+  #tTake { grid-column: 1; grid-row: 1; } #tGun { grid-column: 2; grid-row: 1; } #tPick { grid-column: 3; grid-row: 1; }
+  #tReload { grid-column: 1; grid-row: 2; } #tUse { grid-column: 2; grid-row: 2; } #tJump { grid-column: 3; grid-row: 2; }
+  #tGait { grid-column: 1; grid-row: 3; } #tAim { grid-column: 2; grid-row: 3; } #tFire { grid-column: 3; grid-row: 3; }
+  body.touch #quests { top: 8px; left: 10px; width: min(170px, 42vw); }
+  body.touch #purse { left: auto; right: 10px; top: 4px; bottom: auto; width: 104px; text-align: right; }
+  body.touch #purse b { font-size: 15px; } body.touch #purse span { font-size: 10px; }
+  body.touch #mini { left: auto; right: 10px; top: 30px; bottom: auto; width: 96px; height: 96px; }
+  body.touch #wpDist { left: auto; right: 10px; top: 130px; bottom: auto; width: 96px; font-size: 11px; }
+  body.touch #vitals { left: 152px; bottom: 12px; gap: 4px; } body.touch #vitals svg { width: 34px; height: 34px; } body.touch #vitals span { font-size: 10.5px; }
+  body.touch #ammo { top: 152px; right: 10px; gap: 6px; } body.touch #ammo svg { width: 40px; height: 40px; } body.touch #ammo b { font-size: 15px; } body.touch #ammo span { font-size: 10px; }
+  body.touch #fps { right: auto; left: 152px; bottom: 92px; }
+  body.touch #prompt { bottom: 27%; font-size: 13px; }
+  @media (max-width: 700px) {
+    #tStick { width: 104px; height: 104px; } #tKnob { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
+    #tPad { grid-template-columns: 42px 42px 54px; grid-template-rows: 38px 42px 54px; gap: 5px; }
+    .tbtn { width: 42px; height: 42px; font-size: 10px; } .tbtn.small { width: 38px; height: 38px; font-size: 9px; } .tbtn.big { width: 54px; height: 54px; font-size: 12px; }
+    body.touch #vitals { left: 128px; } body.touch #fps { left: 128px; }
+  }
 </style>
 <script type="importmap">
 {
@@ -172,16 +218,11 @@
     }));
   }
   const played = () => !!(read('auto') || raw('kowboj-postep')), calm = () => { sure = 0; $('bNew').classList.remove('sure'); $('bNew').textContent = 'Nowa gra'; };
-  const draw = () => { calm(); const on = inGame(), p = played(); $('play').textContent = on ? 'Wróć do gry' : p ? 'Kontynuuj' : 'Nowa gra'; $('bNew').hidden = !on && !p; $('bLoad').hidden = !SLOTS.some(([k]) => read(k)); if (!$('pSave').hidden) list(); };
+  const draw = () => { calm(); const on = inGame(), p = played(); $('play').textContent = on ? 'Wróć do gry' : p ? 'Kontynuuj' : 'Nowa gra'; $('bNew').hidden = on || !p; $('bLoad').hidden = !SLOTS.some(([k]) => read(k)); if (!$('pSave').hidden) list(); };
   $('bNew').addEventListener('click', () => { if (!sure) { open(''); sure = 1; $('bNew').classList.add('sure'); $('bNew').textContent = 'Na pewno zacząć od nowa?'; return; } calm(); if (inGame()) api().load('new'); else start('new'); });
   $('toMain').addEventListener('click', () => location.reload());
   window.SAVES = { read, draw }; window.PLAY = new Promise(r => { go = r; }); $('play').addEventListener('click', () => { if (!window.START && !inGame()) start(read('auto') ? 'auto' : played() ? 'old' : 'new'); }); draw(); }
 </script>
-<div id="help" class="ui">
-  <kbd data-a="KeyW">W</kbd><kbd data-a="KeyA">A</kbd><kbd data-a="KeyS">S</kbd><kbd data-a="KeyD">D</kbd> ruch &nbsp; <kbd data-a="ShiftLeft">Shift</kbd> bieg &nbsp; na koniu: <kbd data-a="ShiftLeft">Shift</kbd> galop, przytrzymany cwał &nbsp; <kbd data-a="Space">Spacja</kbd> skok / przeskok przez płot<br>
-  <kbd data-a="KeyE">E</kbd> wsiądź / weź / mów / kup &nbsp; <kbd data-a="KeyG">G</kbd> zdejmij z konia / wozu &nbsp; <kbd data-a="KeyN">N</kbd> mapa &nbsp; <kbd>Kółko</kbd> zoom &nbsp; <kbd data-a="KeyK">K</kbd> kapelusz &nbsp; <kbd data-a="KeyM">M</kbd> dźwięk &nbsp; <kbd data-a="KeyH">H</kbd> ukryj pomoc<br>
-  <kbd>PPM</kbd> celowanie &nbsp; <kbd>LPM</kbd> / <kbd data-a="KeyF">F</kbd> strzał &nbsp; <kbd data-a="KeyR">R</kbd> przeładuj &nbsp; <kbd data-a="KeyQ">Q</kbd> dobądź / schowaj &nbsp; <kbd data-a="Digit1">1</kbd> rewolwer &nbsp; <kbd data-a="Digit2">2</kbd> broń długa
-</div>
 <div id="cross"><i></i><i></i><i></i><i></i></div>
 <svg id="hit" viewBox="-13 -13 26 26"><path d="M-11-11l6 6M11-11l-6 6M-11 11l6-6M11 11l-6-6"/></svg>
 <div id="ammo" class="ui"><svg viewBox="-26 -26 52 52"><circle class="rim" r="24"/><g id="cyl"></g><circle id="pin" r="2.6" fill="rgba(255,246,232,.7)"/></svg><div><b id="spare">60</b><span>w zapasie</span><br><span id="armName"></span><br><span id="score"></span></div></div>
@@ -189,14 +230,23 @@
 <div id="weak"></div><div id="fade"></div>
 <canvas id="mini" role="img" aria-label="Mapa okolicy"></canvas><div id="wpDist" class="ui"></div>
 <div id="vitals" class="ui"><div id="horseRow"><svg id="gHHp" data-n="Życie konia" viewBox="0 0 40 40" role="img"><circle class="bg" cx="20" cy="20" r="17"/><circle class="val" cx="20" cy="20" r="17" pathLength="100"/><path class="ic" d="M20 28.5C13 23.5 11.2 20.3 11.2 17.2c0-2.7 2-4.7 4.5-4.7 1.8 0 3.4 1 4.3 2.7.9-1.7 2.5-2.7 4.3-2.7 2.5 0 4.5 2 4.5 4.7 0 3.1-1.8 6.3-8.8 11.3z"/></svg><svg id="gHSt" data-n="Wytrzymałość konia" viewBox="0 0 40 40" role="img"><circle class="bg" cx="20" cy="20" r="17"/><circle class="val" cx="20" cy="20" r="17" pathLength="100"/><path class="ic" d="M22.5 10 13 22h5.5L17 30l10-12.5h-6z"/></svg><span>Koń</span></div><div><svg id="gHp" data-n="Twoje życie" viewBox="0 0 40 40" role="img"><circle class="bg" cx="20" cy="20" r="17"/><circle class="val" cx="20" cy="20" r="17" pathLength="100"/><path class="ic" d="M20 28.5C13 23.5 11.2 20.3 11.2 17.2c0-2.7 2-4.7 4.5-4.7 1.8 0 3.4 1 4.3 2.7.9-1.7 2.5-2.7 4.3-2.7 2.5 0 4.5 2 4.5 4.7 0 3.1-1.8 6.3-8.8 11.3z"/></svg><svg id="gSt" data-n="Twoja wytrzymałość" viewBox="0 0 40 40" role="img"><circle class="bg" cx="20" cy="20" r="17"/><circle class="val" cx="20" cy="20" r="17" pathLength="100"/><path class="ic" d="M22.5 10 13 22h5.5L17 30l10-12.5h-6z"/></svg><span>Ty</span></div></div>
-<div id="map" class="ui" hidden><canvas id="mapCv"></canvas><p>Mysz lub <kbd data-a="KeyW">W</kbd><kbd data-a="KeyA">A</kbd><kbd data-a="KeyS">S</kbd><kbd data-a="KeyD">D</kbd> przesuwa, kółko przybliża, lewy przycisk stawia znacznik celu na środku. <kbd data-a="KeyN">N</kbd> zamyka.</p></div>
+<div id="map" class="ui" hidden><canvas id="mapCv"></canvas><button id="mapClose" class="tmap">Zamknij</button><button id="mapZoomIn" class="tmap" aria-label="Przybliż">+</button><button id="mapZoomOut" class="tmap" aria-label="Oddal">-</button><p id="mapHint">Mysz lub <kbd data-a="KeyW">W</kbd><kbd data-a="KeyA">A</kbd><kbd data-a="KeyS">S</kbd><kbd data-a="KeyD">D</kbd> przesuwa, kółko przybliża, lewy przycisk stawia znacznik celu na środku. <kbd data-a="KeyM">M</kbd> zamyka.</p></div>
+<div id="qboard" class="ui" hidden><header><h2>Twoje zadania</h2><span>Suchy Potok</span><button id="qboardClose" class="qclose">Zamknij</button></header><div id="qboardCards"></div><footer><kbd>←</kbd> <kbd>→</kbd> lub kółko przewija karty &nbsp;·&nbsp; <kbd data-a="KeyN">N</kbd> zamyka</footer></div>
 <div id="purse" class="ui"><b id="money"></b><span id="load"></span></div>
 <div id="quests" class="ui" role="status" aria-live="polite"><div id="questList"></div></div>
 <div id="toast" class="ui" role="status"></div>
 <div id="shop" class="ui" hidden><div><header><h2 id="shopTitle"></h2><span id="shopMoney"></span></header><div id="shopList"></div><p id="shopNote"></p><button id="shopClose">Zamknij</button></div></div>
 <div id="fps" class="ui"></div>
 <div id="prompt" class="ui"></div>
-<div id="gait" class="ui"><b id="gaitName"></b><span id="gaitSpeed"></span></div>
+<div id="touch" class="ui" aria-hidden="true">
+  <div id="tTop"><button id="tMap">Mapa</button><button id="tQuests">Zadania</button><button id="tMenu">Menu</button></div>
+  <div id="tStick"><div id="tKnob"></div></div>
+  <div id="tPad">
+    <button id="tTake" class="tbtn small">Zdejmij</button><button id="tGun" class="tbtn small">Broń</button><button id="tPick" class="tbtn small">1/2</button>
+    <button id="tReload" class="tbtn small">Ładuj</button><button id="tUse" class="tbtn">Użyj</button><button id="tJump" class="tbtn">Skok</button>
+    <button id="tGait" class="tbtn">Bieg</button><button id="tAim" class="tbtn">Cel</button><button id="tFire" class="tbtn big">Strzał</button>
+  </div>
+</div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -230,14 +280,14 @@ for (const [id, k] of [['optInvY', 'invY'], ['optFps', 'fps']]) {
 $opt('optFull').addEventListener('change', e => { (e.target.checked ? document.documentElement.requestFullscreen() : document.exitFullscreen())?.catch?.(() => { e.target.checked = !!document.fullscreenElement; }); });
 document.addEventListener('fullscreenchange', () => { $opt('optFull').checked = !!document.fullscreenElement; });
 // Key bindings. The game always sees the default codes; KEYMAP turns the pressed key into the default one.
-const ACTIONS = [['KeyW', 'do przodu'], ['KeyS', 'do tyłu'], ['KeyA', 'w lewo'], ['KeyD', 'w prawo'], ['ShiftLeft', 'bieg / galop, przytrzymany cwał'], ['Space', 'skok, przeskok przez płot'], ['KeyE', 'wsiądź, otwórz, podnieś, kup, rozmawiaj'], ['KeyF', 'strzał'], ['KeyR', 'przeładuj'], ['KeyQ', 'dobądź / schowaj broń'], ['Digit1', 'rewolwer'], ['Digit2', 'broń długa'], ['KeyG', 'zdejmij zwierzynę z konia lub wozu'], ['KeyN', 'mapa'], ['KeyK', 'zmień kapelusz'], ['KeyM', 'dźwięk'], ['KeyH', 'pomoc']];
+const ACTIONS = [['KeyW', 'do przodu'], ['KeyS', 'do tyłu'], ['KeyA', 'w lewo'], ['KeyD', 'w prawo'], ['ShiftLeft', 'bieg / galop, przytrzymany cwał'], ['Space', 'skok, przeskok przez płot'], ['KeyE', 'wsiądź, otwórz, podnieś, kup, rozmawiaj'], ['KeyR', 'przeładuj'], ['KeyQ', 'dobądź / schowaj broń'], ['Digit1', 'rewolwer'], ['Digit2', 'broń długa'], ['KeyG', 'zdejmij zwierzynę z konia lub wozu'], ['KeyM', 'mapa'], ['KeyN', 'tablica ogłoszeń'], ['KeyK', 'zmień kapelusz']];
 let KEYMAP = {};
 const boundTo = a => SET.keys[a] || a, keyMap = code => Object.hasOwn(KEYMAP, code) ? KEYMAP[code] : code;
 const keyName = a => { const c = boundTo(a); return ({ Space: 'Spacja', ShiftLeft: 'Shift', ShiftRight: 'Prawy Shift', ControlLeft: 'Ctrl', AltLeft: 'Alt', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Enter: 'Enter', CapsLock: 'Caps' })[c] || c.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num '); };
 function applyKeys() {
   KEYMAP = {}; for (const [a] of ACTIONS) if (boundTo(a) !== a) KEYMAP[a] = null; for (const [a] of ACTIONS) KEYMAP[boundTo(a)] = a;
   $opt('keys').replaceChildren(...ACTIONS.flatMap(([a, n]) => { const s = document.createElement('span'), b = document.createElement('button'); s.textContent = n; b.textContent = keyName(a); b.dataset.a = a; b.addEventListener('click', () => listenKey(b, a)); return [s, b]; }));
-  for (const k of document.querySelectorAll('#help kbd[data-a], #map kbd[data-a]')) k.textContent = keyName(k.dataset.a);
+  for (const k of document.querySelectorAll('#map kbd[data-a], #qboard kbd[data-a]')) k.textContent = keyName(k.dataset.a);
 }
 let stopListen = null;
 function listenKey(b, a) {
