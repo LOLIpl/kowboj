@@ -1,6 +1,7 @@
 // Test gry w przeglądarce bez interakcji: steruje grą przez window.__game i robi zrzuty ekranu.
 // Wymaga: npm i -D playwright  (oraz serwera, np. npx serve -l 8765)
-// Użycie: node tools/gtest.mjs http://localhost:8765/kowboj.html?q=medium shots/test tools/scenario.json
+// Użycie: node tools/gtest.mjs http://localhost:8765/kowboj?q=medium shots/test tools/scenario.json
+// (bez .html: npx serve przekierowuje kowboj.html -> kowboj i gubi ?q=)
 import { chromium } from 'playwright';
 import fs from 'fs';
 const [,, url, prefix, scenario, w = '1280', h = '720'] = process.argv;

@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node tools/assemble.mjs",
     "serve": "npx serve -l 8765 .",
-    "test": "node tools/gtest.mjs http://localhost:8765/kowboj.html?q=medium shots/test tools/scenario.json"
+    "test": "node tools/gtest.mjs http://localhost:8765/kowboj?q=medium shots/test tools/scenario.json"
   },
   "devDependencies": { "playwright": "^1.49.0" }
 }

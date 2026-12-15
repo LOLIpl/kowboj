@@ -183,5 +183,5 @@ function folkCollide(p, r, feet, head) {
 function folkUse(act) { // a word with whoever stands in front of him
   if (CW.mode !== 'foot' || !TOWN.near || GAME.carry) return ''; let best = null, bd = 2.1; const f = fwd(CW.yaw);
   for (const F of FOLK.list) { const dx = F.x - CW.pos.x, dz = F.z - CW.pos.z, d = Math.hypot(dx, dz); if (d < bd && Math.abs(F.y - CW.y) < 0.8 && (dx * f.x + dz * f.z) / Math.max(d, 0.01) > 0.2) { bd = d; best = F; } }
-  if (!best) return ''; if (act) { best.talk = 5; const line = best.lines[best.n++ % best.lines.length]; toast(best.name + ': „' + line + '”'); speak(best, line); } return 'porozmawiaj: ' + best.name;
+  if (!best) return ''; if (act) { best.talk = 5; const q = questTalk(best), line = q ? q.line : best.lines[best.n++ % best.lines.length]; toast(best.name + ': „' + line + '”'); speak(best, line); } return 'porozmawiaj: ' + best.name;
 }

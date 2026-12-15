@@ -31,7 +31,7 @@
   body.ingame #start { display: none; }
   body.ingame #start.open { display: block; } body.ingame #start::before { display: none; } body.ingame #start::after { background: rgba(18,10,5,.66); }
   #menu { position: absolute; z-index: 1; left: clamp(24px, 7vw, 120px); top: 50%; transform: translateY(-50%); width: min(400px, 84vw); }
-  #menu h1 { font-size: clamp(54px, 8vw, 104px); line-height: .95; margin: 0 0 6px; }
+  #menu h1 { font-size: clamp(54px, 8vw, 104px); line-height: .95; margin: 0 0 16px; }
   #menu p { margin: 0 0 30px; font-size: 16px; color: #e3cfa9; }
   #menu nav { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
   #menu nav button { font: 700 24px/1.2 Rockwell, "Roboto Slab", "Bookman Old Style", Georgia, serif; color: #f0dfc0; background: none; border: 0; border-left: 4px solid transparent; padding: 9px 16px; cursor: pointer; text-shadow: 0 2px 6px rgba(0,0,0,.6); transition: border-color .15s, color .15s, padding .15s; }
@@ -52,6 +52,12 @@
   #menu section button:hover, #menu section button:focus-visible { border-color: #ffc766; outline: none; } #menu section button.wait { background: #d99a3c; color: #24140a; }
   #purse { position: fixed; left: 16px; top: 12px; z-index: 3; color: #fff6e8; text-shadow: 0 1px 4px rgba(0,0,0,.6); pointer-events: none; } #purse b { font-size: 22px; } #purse span { display: block; font-size: 13px; }
   #toast { position: fixed; left: 50%; top: 13%; transform: translateX(-50%); z-index: 3; max-width: 80vw; padding: 9px 18px; color: #fff6e8; background: rgba(20,12,6,.62); border-radius: 6px; font-size: 16px; opacity: 0; transition: opacity .3s; pointer-events: none; } #toast.on { opacity: 1; }
+  #quests { position: fixed; left: 50%; top: 8px; transform: translateX(-50%); z-index: 3; display: none; width: min(460px, 44vw); color: #fff6e8; text-shadow: 0 1px 4px rgba(0,0,0,.85); pointer-events: none; }
+  #quests .q { margin: 0 auto 3px; padding: 4px 10px 5px; background: rgba(20,12,6,.58); border-left: 3px solid #d99a3c; border-radius: 0 4px 4px 0; font-size: 12.5px; line-height: 1.35; }
+  #quests .q b { display: block; font: 700 13px/1.25 Rockwell, "Roboto Slab", Georgia, serif; color: #f6dfb2; letter-spacing: .015em; }
+  #quests .q span { display: block; color: #e2cfaa; font-size: 11.5px; }
+  #quests .q.done { border-left-color: #8fbc72; } #quests .q.done span { color: #b9d69f; }
+  @media (max-width: 900px) { #quests { width: min(360px, 62vw); } #quests .q { font-size: 11.5px; } }
   #shop { position: fixed; inset: 0; z-index: 4; background: rgba(18,10,5,.55); display: flex; align-items: center; justify-content: center; } #shop[hidden] { display: none; }
   #shop > div { width: min(680px, 92vw); max-height: 88vh; overflow-y: auto; box-sizing: border-box; padding: 22px 26px; color: #f7ead2; background: #24160c; border-left: 4px solid #d99a3c; }
   #shop h2 { margin: 0; font: 800 28px/1.2 Rockwell, "Roboto Slab", "Bookman Old Style", Georgia, serif; color: #f6dfb2; } #shop header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; } #shopMoney { font-size: 22px; font-weight: 700; color: #ffc766; }
@@ -122,40 +128,37 @@
 <body>
 <div id="start" class="ui"><div id="menu">
   <h1>Kowboj</h1>
-  <p id="sub">Preria, koń i sześć naboi w bębenku.</p>
+  <p id="sub" hidden></p>
   <nav>
     <button id="play">Nowa gra</button>
     <button id="bSave" aria-expanded="false">Zapisz grę</button>
     <button id="bLoad" aria-expanded="false">Wczytaj grę</button>
     <button id="bNew">Nowa gra</button>
     <button id="bSet" aria-expanded="false">Ustawienia</button>
-    <button id="bKeys" aria-expanded="false">Sterowanie</button>
     <button id="toMain">Menu główne</button>
   </nav>
   <section id="pSave" hidden><div id="slots"></div><small id="slotNote"></small></section>
   <section id="pSet" hidden>
-    <label>Kapelusz <select id="optHat"><option value="kowbojski">Kowbojski</option><option value="ranczera">Jasny ranczerski</option><option value="hazardzisty">Czarny hazardzisty</option><option value="slomkowy">Słomkowy</option><option value="sombrero">Sombrero</option><option value="kawalerzysty">Kawaleryjski</option><option value="melonik">Melonik</option><option value="brak">Bez kapelusza</option></select></label>
     <label class="gfx">Grafika <select id="optQ"><option value="low">Niska</option><option value="medium">Średnia</option><option value="high">Wysoka</option><option value="ultra">Ultra</option></select></label>
     <label>Głośność <input id="optVol" type="range" min="0" max="1" step="0.05"></label>
-    <label class="gfx">Cienie <select id="optShadow"><option value="">jak w grafice</option><option value="1024">Niskie</option><option value="2048">Średnie</option><option value="4096">Wysokie</option></select></label>
-    <label class="gfx">Gęstość trawy <input id="optGrass" type="range" min="0.2" max="1.6" step="0.1"></label>
-    <label class="gfx">Zasięg drzew <input id="optTrees" type="range" min="0.5" max="1.5" step="0.1"></label>
     <label>Czułość myszy <input id="optSens" type="range" min="0.3" max="2.5" step="0.1"></label>
     <label>Odwróć oś Y <input id="optInvY" type="checkbox"></label>
     <label>Licznik FPS <input id="optFps" type="checkbox"></label>
     <label>Pełny ekran <input id="optFull" type="checkbox"></label>
+    <button id="bKeys" aria-expanded="false">Sterowanie</button>
+    <div id="keysWrap" hidden><div id="keys"></div><small id="keyNote">Kliknij klawisz, aby go zmienić. Mysz: prawy celuje, lewy strzela, kółko przybliża. Esc: pauza.</small><button id="keyReset">Przywróć domyślne</button></div>
   </section>
-  <section id="pKeys" hidden><div id="keys"></div><small id="keyNote">Kliknij klawisz, aby go zmienić. Mysz: prawy celuje, lewy strzela, kółko przybliża. Esc: pauza.</small><button id="keyReset">Przywróć domyślne</button></section>
 </div></div>
 <div id="loader" class="ui"><div id="title">Kowboj</div><div id="msg">Przygotowuję prerię…</div><div id="bar"><i></i></div><div id="err"></div></div>
 <script>
 // Menu działa od razu, zanim wczyta się silnik. Gra zaczyna się budować dopiero po kliknięciu „Graj”.
 // Zapisy: localStorage 'kowboj-zapis-auto' i 'kowboj-zapis-1..3'; grą zajmuje się parts/save.js (window.GAMEAPI).
-{ const $ = id => document.getElementById(id), TABS = [['bSave', 'pSave'], ['bLoad', 'pSave'], ['bSet', 'pSet'], ['bKeys', 'pKeys']], SLOTS = [['auto', 'Autozapis'], [1, 'Zapis 1'], [2, 'Zapis 2'], [3, 'Zapis 3']];
+{ const $ = id => document.getElementById(id), TABS = [['bSave', 'pSave'], ['bLoad', 'pSave'], ['bSet', 'pSet']], SLOTS = [['auto', 'Autozapis'], [1, 'Zapis 1'], [2, 'Zapis 2'], [3, 'Zapis 3']];
   let mode = '', go, sure = 0; const api = () => window.GAMEAPI, inGame = () => !!api()?.ready(), raw = k => { try { return localStorage.getItem(k); } catch { return null; } };
   const read = k => { try { const s = JSON.parse(raw('kowboj-zapis-' + k) || 'null'); return s && s.v === 1 && s.cow ? s : null; } catch { return null; } };
   const open = id => { for (const [b, p] of TABS) { $(b).setAttribute('aria-expanded', b === id); if (p !== (TABS.find(t => t[0] === id) || [])[1]) $(p).hidden = true; else $(p).hidden = false; } };
   for (const [b] of TABS) $(b).addEventListener('click', () => { const on = $(b).getAttribute('aria-expanded') !== 'true'; calm(); if (b === 'bSave' || b === 'bLoad') { mode = b === 'bSave' ? 'save' : 'load'; $('slotNote').textContent = ''; list(); } open(on ? b : ''); });
+  $('bKeys').addEventListener('click', () => { const w = $('keysWrap'), on = w.hidden; w.hidden = !on; $('bKeys').setAttribute('aria-expanded', String(on)); });
   const start = k => { window.START = k; $('loader').style.display = 'flex'; go(); };
   const told = s => { const m = Math.round((s.t || 0) / 60), d = new Date(s.when); return d.toLocaleDateString('pl-PL') + ', ' + d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) + ' · $' + (s.purse?.money ?? 0).toFixed(2).replace('.', ',') + (s.where ? ' · ' + s.where : '') + ', gra ' + (m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + m % 60 + ' min'); };
   function list() {
@@ -188,6 +191,7 @@
 <div id="vitals" class="ui"><div id="horseRow"><svg id="gHHp" data-n="Życie konia" viewBox="0 0 40 40" role="img"><circle class="bg" cx="20" cy="20" r="17"/><circle class="val" cx="20" cy="20" r="17" pathLength="100"/><path class="ic" d="M20 28.5C13 23.5 11.2 20.3 11.2 17.2c0-2.7 2-4.7 4.5-4.7 1.8 0 3.4 1 4.3 2.7.9-1.7 2.5-2.7 4.3-2.7 2.5 0 4.5 2 4.5 4.7 0 3.1-1.8 6.3-8.8 11.3z"/></svg><svg id="gHSt" data-n="Wytrzymałość konia" viewBox="0 0 40 40" role="img"><circle class="bg" cx="20" cy="20" r="17"/><circle class="val" cx="20" cy="20" r="17" pathLength="100"/><path class="ic" d="M22.5 10 13 22h5.5L17 30l10-12.5h-6z"/></svg><span>Koń</span></div><div><svg id="gHp" data-n="Twoje życie" viewBox="0 0 40 40" role="img"><circle class="bg" cx="20" cy="20" r="17"/><circle class="val" cx="20" cy="20" r="17" pathLength="100"/><path class="ic" d="M20 28.5C13 23.5 11.2 20.3 11.2 17.2c0-2.7 2-4.7 4.5-4.7 1.8 0 3.4 1 4.3 2.7.9-1.7 2.5-2.7 4.3-2.7 2.5 0 4.5 2 4.5 4.7 0 3.1-1.8 6.3-8.8 11.3z"/></svg><svg id="gSt" data-n="Twoja wytrzymałość" viewBox="0 0 40 40" role="img"><circle class="bg" cx="20" cy="20" r="17"/><circle class="val" cx="20" cy="20" r="17" pathLength="100"/><path class="ic" d="M22.5 10 13 22h5.5L17 30l10-12.5h-6z"/></svg><span>Ty</span></div></div>
 <div id="map" class="ui" hidden><canvas id="mapCv"></canvas><p>Mysz lub <kbd data-a="KeyW">W</kbd><kbd data-a="KeyA">A</kbd><kbd data-a="KeyS">S</kbd><kbd data-a="KeyD">D</kbd> przesuwa, kółko przybliża, lewy przycisk stawia znacznik celu na środku. <kbd data-a="KeyN">N</kbd> zamyka.</p></div>
 <div id="purse" class="ui"><b id="money"></b><span id="load"></span></div>
+<div id="quests" class="ui" role="status" aria-live="polite"><div id="questList"></div></div>
 <div id="toast" class="ui" role="status"></div>
 <div id="shop" class="ui" hidden><div><header><h2 id="shopTitle"></h2><span id="shopMoney"></span></header><div id="shopList"></div><p id="shopNote"></p><button id="shopClose">Zamknij</button></div></div>
 <div id="fps" class="ui"></div>
@@ -205,21 +209,21 @@ const qs = new URLSearchParams(location.search);
 const MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 // sub: one more subdivision of the Blender meshes, hH: horse voxel (m, only for the fallback shape), cow: garment voxel multiplier, hair / grass / trees: density, dpr: pixel ratio cap
 const PRESETS = {
-  low:    { hH: 0.0110, cow: 1.45, sub: false, hair: 0.45, grass: 0.35, trees: 0.6, shadow: 2048, dpr: 1.0, post: false, treeFar: [35, 90], full3d: 24, mid3d: 90 },
-  medium: { hH: 0.0088, cow: 1.15, sub: false, hair: 0.70, grass: 0.65, trees: 0.85, shadow: 2048, dpr: 1.25, post: true, treeFar: [50, 190], full3d: 40, mid3d: 170 },
-  high:   { hH: 0.0074, cow: 1.0, sub: true, hair: 1.0, grass: 1.00, trees: 1.0, shadow: 4096, dpr: 1.5, post: true, treeFar: [80, 420], full3d: 70, mid3d: 330 },
-  ultra:  { hH: 0.0066, cow: 0.92, sub: true, hair: 1.2, grass: 1.50, trees: 1.0, shadow: 4096, dpr: 2, post: true, treeFar: [130, 900], full3d: 150, mid3d: 800 },
+  low:    { hH: 0.0110, cow: 1.45, sub: false, hair: 0.45, grass: 0.05, trees: 0.6, shadow: 1024, dpr: 0.9, aa: false, softShadow: false, post: false, treeFar: [35, 90], full3d: 20, mid3d: 74, animFar: 0.62, furFar: 0.50, townLod: 105, houseLod: 80, groundNear: 38 },
+  medium: { hH: 0.0088, cow: 1.15, sub: false, hair: 0.70, grass: 0.33, trees: 0.85, shadow: 2048, dpr: 1.25, aa: true, softShadow: true, post: true, treeFar: [50, 190], full3d: 40, mid3d: 170, animFar: 1.0, furFar: 1.0, townLod: 185, houseLod: 135, groundNear: 62 },
+  high:   { hH: 0.0074, cow: 1.0, sub: true, hair: 1.0, grass: 1.00, trees: 1.0, shadow: 4096, dpr: 1.5, aa: true, softShadow: true, post: true, treeFar: [80, 420], full3d: 70, mid3d: 330, animFar: 1.25, furFar: 1.2, townLod: 330, houseLod: 240, groundNear: 70 },
+  ultra:  { hH: 0.0066, cow: 0.92, sub: true, hair: 1.2, grass: 1.50, trees: 1.0, shadow: 4096, dpr: 2, aa: true, softShadow: true, post: true, treeFar: [130, 900], full3d: 150, mid3d: 800, animFar: 1.5, furFar: 1.5, townLod: 520, houseLod: 380, groundNear: 84 },
 };
-// player settings, remembered between visits
-const SET = { hat: 'kowbojski', q: '', vol: 0.8, sens: 1, shadow: '', grass: 1, trees: 1, invY: false, fps: false, keys: {} };
+// player settings, remembered between visits; shadows, grass density and tree range follow the quality preset
+const SET = { hat: 'kowbojski', q: '', vol: 0.8, sens: 1, invY: false, fps: false, keys: {} };
 try { Object.assign(SET, JSON.parse(localStorage.getItem('kowboj') || '{}')); } catch { /* storage blocked */ }
 const saveSet = () => { try { localStorage.setItem('kowboj', JSON.stringify(SET)); } catch { /* storage blocked */ } };
 const $opt = id => document.getElementById(id);
-$opt('optQ').value = [qs.get('q'), SET.q, MOBILE ? 'medium' : 'high'].find(n => Object.hasOwn(PRESETS, n ?? '')); $opt('optHat').value = SET.hat; if ($opt('optHat').selectedIndex < 0) $opt('optHat').value = SET.hat = 'kowbojski'; $opt('optHat').addEventListener('input', e => { SET.hat = e.target.value; saveSet(); }); $opt('optVol').value = SET.vol; $opt('optSens').value = SET.sens;
+$opt('optQ').value = [qs.get('q'), SET.q, MOBILE ? 'medium' : 'high'].find(n => Object.hasOwn(PRESETS, n ?? '')); $opt('optVol').value = SET.vol; $opt('optSens').value = SET.sens;
 $opt('optVol').addEventListener('input', e => { SET.vol = +e.target.value; saveSet(); });
 $opt('optSens').addEventListener('input', e => { SET.sens = +e.target.value; saveSet(); });
 $opt('optQ').addEventListener('change', e => { SET.q = e.target.value; saveSet(); });
-for (const [id, k] of [['optShadow', 'shadow'], ['optGrass', 'grass'], ['optTrees', 'trees'], ['optInvY', 'invY'], ['optFps', 'fps']]) {
+for (const [id, k] of [['optInvY', 'invY'], ['optFps', 'fps']]) {
   const e = $opt(id), box = e.type === 'checkbox'; if (box) e.checked = !!SET[k]; else e.value = SET[k];
   e.addEventListener('input', () => { SET[k] = box ? e.checked : e.type === 'range' ? +e.value : e.value; saveSet(); });
 }
@@ -244,9 +248,7 @@ function listenKey(b, a) {
 $opt('keyReset').addEventListener('click', () => { SET.keys = {}; saveSet(); applyKeys(); }); applyKeys();
 await window.PLAY;                                   // everything below (building the world) waits for the player
 const QNAME = $opt('optQ').value;
-const Q = { ...PRESETS[QNAME] }; // quality preset with the player's own changes on top
-if (+SET.shadow) Q.shadow = +SET.shadow; Q.grass *= clampSet(SET.grass, 0.2, 1.6); Q.treeFar = Q.treeFar.map(d => d * clampSet(SET.trees, 0.5, 1.5));
-function clampSet(v, a, b) { v = +v; return v >= a && v <= b ? v : 1; }
+const Q = { ...PRESETS[QNAME] }; // shadows, grass density and tree range always follow the quality preset
 
 const $bar = document.querySelector('#bar > i');
 const $msg = document.getElementById('msg');

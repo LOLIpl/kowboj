@@ -38,7 +38,7 @@ function bloodSpray(p, d, k) {
 }
 
 /* ---------------- what it is worth, and who carries it ---------------- */
-const GAME_PRICE = { deer: ['jeleń', 9], coyote: ['kojot', 5], hare: ['zając', 1.5], quail: ['przepiórka', 0.75], bison: ['skóra bizona', 18], foot: ['skóra Wielkiej Stopy', 750] };
+const GAME_PRICE = { deer: ['jeleń', 9], coyote: ['kojot', 5], hare: ['zając', 1.5], quail: ['przepiórka', 0.75], bison: ['skóra bizona', 18], pronghorn: ['widłoróg', 7], armadillo: ['pancernik', 3], foot: ['skóra Wielkiej Stopy', 750] };
 const BAG = { list: [], cargo: [], rolls: [], skin: null }, HIDES = { bison: 1, foot: 1 };
 const worthOf = A => Math.max(0.5, Math.round(GAME_PRICE[A.kind][1] * (A.buck ? 1.4 : 1) * (A.kind === 'foot' ? 1 : lerp(0.6, 1, clamp((A.scale - 0.6) / 0.35, 0, 1))) * Math.max(0.55, 1.12 - 0.12 * (A.hits || 1)) * 4) / 4);
 const allGame = () => [GAME.carry, ...BAG.list, ...(atMarket(HS.pos) ? BAG.cargo : []), ...(atMarket(CART) ? CART.cargo : [])].filter(Boolean); // what the merchant can see from his door
@@ -48,7 +48,7 @@ function loadText() { return [GAME.carry && 'Niesiesz: ' + GAME.carry.name, BAG.
 function sellGame() {
   const L = allGame(), v = gameWorth(); if (!L.length) return;
   for (const g of L) { if (g.A) { g.A.carried = null; g.A.gone = true; g.A.group.visible = false; } if (g.mesh) g.mesh.removeFromParent(); if (g.kind === 'foot') PURSE.finds.foot = (PURSE.finds.foot || 0) + 1; }
-  if (atMarket(HS.pos)) BAG.cargo = []; if (atMarket(CART)) CART.cargo = []; BAG.list = []; GAME.carry = null; earn(v); tinkSound(CW.pos); clankSound(CW.pos, 0.35); toast('Sprzedane: ' + count(L) + '. Dostajesz ' + dollars(v) + '.');
+  if (atMarket(HS.pos)) BAG.cargo = []; if (atMarket(CART)) CART.cargo = []; BAG.list = []; GAME.carry = null; earn(v); questSold(L); tinkSound(CW.pos); clankSound(CW.pos, 0.35); toast('Sprzedane: ' + count(L) + '. Dostajesz ' + dollars(v) + '.');
 }
 function rollMesh(kind) { // a hide rolled up hair side out and tied with cord
   const g = new THREE.Group(), L = 1.0, pts = [], N = 130, turns = 2.6, hair = kind === 'foot' ? 'vec3(0.085, 0.045, 0.025)' : 'vec3(0.115, 0.062, 0.030)'; for (let i = 0; i <= N; i++) { const a = i / N * turns * TAU; pts.push([a, 0.045 + 0.105 * i / N]); }

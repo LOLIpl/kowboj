@@ -21,7 +21,7 @@ sk = rep(sk, '    const e = P.js(x, y, z, tOut);\n', '    const e = P.js(x, y, z
 sk = rep(sk, 'Math.exp(-dd / 0.014)', 'Math.exp(-dd / SKIN_FALL)');
 const P = f => fs.readFileSync('parts/' + f, 'utf8').replace(/\r\n/g, '\n');
 // kolejność ma znaczenie: stałe z wcześniejszych plików są używane w późniejszych
-const PARTS1 = ['mesher.js', 'render.js', 'cowboy.js', 'gunmodel.js', 'cowbuild.js', 'outfit.js', 'horse.js'], PARTS2 = ['land.js', 'ground.js', 'scatter.js', 'world.js', 'house.js', 'places.js', 'town.js', 'folk.js', 'cart.js', 'motion.js', 'mount.js', 'gun.js', 'arms.js', 'shops.js', 'touch.js', 'animals.js', 'hunt.js', 'bigfoot.js', 'vitals.js', 'map.js', 'save.js', 'voice.js', 'sound.js', 'post.js', 'game.js'];
+const PARTS1 = ['mesher.js', 'render.js', 'cowboy.js', 'gunmodel.js', 'cowbuild.js', 'outfit.js', 'horse.js'], PARTS2 = ['land.js', 'ground.js', 'scatter.js', 'world.js', 'house.js', 'places.js', 'town.js', 'folk.js', 'cart.js', 'motion.js', 'mount.js', 'gun.js', 'arms.js', 'shops.js', 'quests.js', 'touch.js', 'animals.js', 'hunt.js', 'bigfoot.js', 'vitals.js', 'map.js', 'save.js', 'voice.js', 'sound.js', 'post.js', 'game.js'];
 // zdjęcie z gry jako tło menu, osadzone w pliku, żeby gra działała po dwukliku
 const bg = fs.existsSync('assets/menu.jpg') ? 'data:image/jpeg;base64,' + fs.readFileSync('assets/menu.jpg').toString('base64') : '';
 // nagrania z assets/sounds (CC0, patrz CREDITS.md): grupa -> początki nazw plików; brak plików = gra używa syntezy

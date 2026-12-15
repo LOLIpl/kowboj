@@ -189,5 +189,34 @@
  {
   "name": "outfit",
   "code": "const run=n=>{for(let i=0;i<n;i++)G.step(1/60)};G.loadGame('new');G.KEYS.add('KeyW');G.KEYS.add('ShiftLeft');run(70);G.KEYS.clear();G.render();({chusta:G.FIT.tails.nodes.every(N=>isFinite(N.p.x)),rabek:+Math.max(...G.FIT.hem.map(N=>Math.hypot(N.x,N.z))).toFixed(3),cienie:G.SUNF.n})"
+ },
+ {
+  "name": "quests",
+  "code": "const run=n=>{for(let i=0;i<n;i++)G.step(1/60)};G.loadGame('new');G.QUEST.offers.unshift({id:'qt1',type:'kill',kind:'deer',want:1,have:0,reward:11,title:'Jelenie w dolinie',desc:'',giver:'Tablica'},{id:'qt2',type:'deliver',kind:'hare',want:1,have:0,reward:8,title:'Zające na gulasz',desc:'',giver:'Tablica'},{id:'qt3',type:'kill',kind:'pronghorn',want:2,have:0,reward:13,title:'Widłorogi na prerii',desc:'',giver:'Tablica'});G.acceptQuest(G.QUEST.offers[0]);G.acceptQuest(G.QUEST.offers[0]);G.acceptQuest(G.QUEST.offers[0]);const m0=G.PURSE.money,A=G.ANIMALS.find(a=>a.kind==='deer'&&!a.carried);G.fell(A,{x:1,z:0},true);G.BAG.list.push({kind:'hare',name:'zając',price:1.5});G.sellGame();run(2);document.getElementById('start').classList.remove('open');G.render();({hud:document.getElementById('questList').textContent,active:G.QUEST.active.map(q=>q.have+'/'+q.want),done:G.QUEST.done.length,money:+(G.PURSE.money-m0).toFixed(2)})"
+ },
+ {
+  "name": "questboard",
+  "code": "const q=G.street(-7.4,-7.1);G.teleport(q.x,q.z+1.2);G.CAM.yaw=G.CW.yaw=q.a;G.CAM.pitch=0.1;for(let i=0;i<6;i++)G.step(1/30);G.footUse(true);G.render();({kind:G.SHOP.kind,title:document.getElementById('shopTitle').textContent,open:G.GAME.shop})"
+ },
+ {
+  "name": "questsave",
+  "shot": false,
+  "code": "G.closeShop();const a=G.snapGame().quests.active.map(q=>q.title+':'+q.have+'/'+q.want).join('|');G.saveGame(3);G.loadGame('new');const reset=G.QUEST.active.length;G.loadGame(3);const b=G.snapGame().quests.active.map(q=>q.title+':'+q.have+'/'+q.want).join('|');({same:a===b,reset,active:b})"
+ },
+ {
+  "name": "pronghorn",
+  "code": "const run=n=>{for(let i=0;i<n;i++)G.step(1/60)},H=G.HERDS.find(h=>h.kind==='pronghorn'),q=G.street(-34,0.5);G.teleport(q.x,q.z);for(let i=0;i<4;i++)G.step(1/30);G.placeHerd(H,15,24,false);for(let i=0;i<90;i++){H.m.forEach(a=>{a.alert=0;a.state='graze';a.tv=0});G.step(1/60);}const A=H.m[0],c=G.camera,y=G.heightAt(A.pos.x,A.pos.z);c.position.set(A.pos.x+3.4,y+1.5,A.pos.z+3.4);c.lookAt(A.pos.x,y+0.75,A.pos.z);c.fov=40;c.updateProjectionMatrix();c.updateMatrixWorld();G.render();({kind:A.kind,stan:A.state})"
+ },
+ {
+  "name": "armadillo",
+  "code": "const run=n=>{for(let i=0;i<n;i++)G.step(1/60)},H=G.HERDS.find(h=>h.kind==='armadillo'),q=G.street(-34,0.5);G.teleport(q.x,q.z);for(let i=0;i<4;i++)G.step(1/30);G.placeHerd(H,9,16,false);for(let i=0;i<70;i++){H.m.forEach(a=>{a.alert=0;a.state='graze';a.tv=0});G.step(1/60);}const A=H.m[0],c=G.camera,y=G.heightAt(A.pos.x,A.pos.z);c.position.set(A.pos.x+1.9,y+0.95,A.pos.z+1.9);c.lookAt(A.pos.x,y+0.22,A.pos.z);c.fov=38;c.updateProjectionMatrix();c.updateMatrixWorld();G.render();({kind:A.kind,stan:A.state})"
+ },
+ {
+  "name": "townlod",
+  "code": "const T=G.TOWN;G.teleport(T.x+135,T.z);G.CAM.yaw=G.CW.yaw=Math.PI;G.CAM.pitch=-0.01;G.CAM.zoom=1.25;for(let i=0;i<25;i++)G.step(1/30);G.render();({full:T.list.filter(b=>b.g.visible).length,proxy:T.list.filter(b=>b.proxy&&b.proxy.visible).length})"
+ },
+ {
+  "name": "cabinlod",
+  "code": "const c=G.fromHouse(0,0),p=G.fromHouse(150,0);G.CW.mode='foot';G.teleport(p[0],p[1]);G.CAM.yaw=G.CW.yaw=Math.atan2(-(c[1]-p[1]),c[0]-p[0]);G.CAM.pitch=0.02;for(let i=0;i<25;i++)G.step(1/30);G.render();const far=[G.HOUSE.lod,G.HOUSE.g.visible,G.HOUSE.proxy.visible],n=G.fromHouse(11,0);G.teleport(n[0],n[1]);G.CAM.yaw=G.CW.yaw=Math.atan2(-(c[1]-n[1]),c[0]-n[0]);for(let i=0;i<25;i++)G.step(1/30);({far,near:[G.HOUSE.lod,G.HOUSE.g.visible,G.HOUSE.proxy.visible]})"
  }
 ]

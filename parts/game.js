@@ -138,7 +138,7 @@ function step(dt) {
   const far = Math.max(Math.abs(HS.speed), CW.speed) * dt, n = clamp(Math.ceil(Math.max(dt / 0.021, far / 0.16)), 1, 4), h = dt / n;
   updateGun(dt, t);
   for (let i = 0; i < n; i++) { updateHorseMotion(h, CW.mode === 'ride'); updateCart(h); animateHorse(t, h, CW.mode === 'ride'); HORSE.group.updateMatrixWorld(true); updateTouch(h); updateCowboy(h, t); }
-  updateOutfit(dt, t); updateVitals(dt); updateReins(dt); updateWeeds(dt, t); updatePlaces(dt, t); updateHouse(dt, t); updateTown(dt, t); updateFolk(dt, t); updateShops(dt); updateAnimals(dt, t); updateHunt(dt, t);
+  updateOutfit(dt, t); updateVitals(dt); updateReins(dt); updateWeeds(dt, t); updatePlaces(dt, t); updateHouse(dt, t); updateTown(dt, t); updateFolk(dt, t); updateShops(dt); updateQuests(dt); updateAnimals(dt, t); updateHunt(dt, t);
   updateCamera(dt); updateSun(dt); updateGrass(CW.pos.x, CW.pos.z); FXU.uTime.value = t; updateHud(dt); updateGauges(); drawMini(dt); updateAmbience(dt, t); updateSave(dt); cartSound(CART.v || 0, CART.g ? CART.g.position : CW.pos, CART.hitched && !CART.roll); updateSpeech();
 }
 const FPS = { n: 0, t: 0 }, $fps = $('fps'), clock = new THREE.Clock(); let perfT = -3, perfN = 0;
@@ -157,18 +157,17 @@ function frame() {
   GAME.entered = GAME.started; step(dt); render();
 }
 function teleport(x, z) { CW.pos.set(x, 0, z); CW.y = groundAt(x, z); CW.vel.set(0, 0, 0); CW.grounded = true; CAM.init = false; CW.stepped = false; for (const F of CW.feet) F.init = false; updateGrass(x, z, true); }
-window.__game = { CART, SHOP, VIT_: VIT, hitch, unhitch, cartUse, cartLoad, cartUnload, townUse, folkUse, placeCart, cartFree, heightAt, collide, TOWN, LOTS, street, townRay, roomAt, fromLot, toLot, FOLK, TRAILS, GRASS, CLUMP, TUFT, groundInfo, sodAt, LAND, GROUND, LANDTEX, VIEW, SCAT, SCOPE, desertAt, woodAt, VIT, MAP, harm, unloadGame, openMap, closeMap, drawMap, drawMini, neighSound, bisonSound, howlSound, hoofSound, shotSound, SITE, PLACES, BAG, STAINS, KIND, gameUse, footUse, showFoot, woundAt, putDown, PURSE, ARMS, RACK, selectGun, carryLong, openShop, closeShop, buy, gameWorth, sellGame, underCross, hitPlate, AU, sample, ANIMALS, HERDS, BIRDS, WILD, fell, flee, placeHerd, hitAnimal, HOUSE, MOVERS, FLOORS, fromHouse, toHouse, houseUse, groundAt, TREES, GAME, SUNF, SAVE, SET, snapGame, applyGame, saveGame, loadGame, nextHat, PURSE, BAG, CART, FIT, HATS, wearHat, updateOutfit, SPEECH, speak, gabble, gabLine, HS, CW, CAM, KEYS, INPUT, GUN, FX, BODIES, PLATES, TABLES, RANGE, WATER, COL, WEEDS, TRAIL, SUNF, POST, THREE, scene, camera, renderer, tNum, SADDLE, LEGS, step, render, teleport, heightAt, trace, horsePointWorld,
+window.__game = { CART, SHOP, VIT_: VIT, QUEST, questUse, questTalk, acceptQuest, hitch, unhitch, cartUse, cartLoad, cartUnload, townUse, folkUse, placeCart, cartFree, heightAt, collide, TOWN, LOTS, street, townRay, roomAt, fromLot, toLot, FOLK, TRAILS, GRASS, CLUMP, TUFT, groundInfo, sodAt, LAND, GROUND, LANDTEX, VIEW, SCAT, SCOPE, desertAt, woodAt, VIT, MAP, harm, unloadGame, openMap, closeMap, drawMap, drawMini, neighSound, bisonSound, howlSound, hoofSound, shotSound, SITE, PLACES, BAG, STAINS, KIND, gameUse, footUse, showFoot, woundAt, putDown, PURSE, ARMS, RACK, selectGun, carryLong, openShop, closeShop, buy, gameWorth, sellGame, underCross, hitPlate, AU, sample, ANIMALS, HERDS, BIRDS, WILD, fell, flee, placeHerd, hitAnimal, HOUSE, MOVERS, FLOORS, fromHouse, toHouse, houseUse, groundAt, TREES, GAME, SUNF, SAVE, SET, snapGame, applyGame, saveGame, loadGame, nextHat, PURSE, BAG, CART, FIT, HATS, wearHat, updateOutfit, SPEECH, speak, gabble, gabLine, HS, CW, CAM, KEYS, INPUT, GUN, FX, BODIES, PLATES, TABLES, RANGE, WATER, COL, WEEDS, TRAIL, SUNF, POST, THREE, scene, camera, renderer, tNum, SADDLE, LEGS, step, render, teleport, heightAt, trace, horsePointWorld,
   get HORSE() { return HORSE; }, get COW() { return COW; } };
 
 $('shopClose').addEventListener('click', closeShop);
 /* pause menu: the same panel as the main menu, over the game */
-function openMenu() { hush(); saveGame('auto'); window.SAVES.draw(); cartSound(0, CW.pos, false); $('start').classList.add('open'); $('play').textContent = 'Wróć do gry'; $('sub').textContent = 'Pauza'; GAME.started = false; KEYS.clear(); INPUT.aim = INPUT.fire = false; if (locked()) document.exitPointerLock(); }
+function openMenu() { hush(); saveGame('auto'); window.SAVES.draw(); cartSound(0, CW.pos, false); $('start').classList.add('open'); $('play').textContent = 'Wróć do gry'; const sub = $('sub'); sub.hidden = false; sub.textContent = 'Pauza'; GAME.started = false; KEYS.clear(); INPUT.aim = INPUT.fire = false; if (locked()) document.exitPointerLock(); }
 function backToGame() { if (!GAME.ready) return; $('start').classList.remove('open'); GAME.started = true; grabMouse(); }
 $('play').addEventListener('click', backToGame);
 // the menu (head.html) asks for these once the game runs
 window.GAMEAPI = { ready: () => GAME.ready, save: saveGame, load: slot => { const ok = loadGame(slot); if (ok) { backToGame(); toast(slot === 'new' ? 'Nowa gra. Powodzenia!' : 'Gra wczytana.'); } return ok; } };
-$('optHat').addEventListener('input', () => { if (GAME.ready) wearHat(SET.hat); });
-function nextHat() { const k = Object.keys(HATS), i = (k.indexOf(COW.hatId) + 1) % k.length; SET.hat = k[i]; saveSet(); $('optHat').value = k[i]; wearHat(k[i]); leatherSound(); toast('Kapelusz: ' + HATS[k[i]].name.toLowerCase() + '.'); }
+function nextHat() { const k = Object.keys(HATS), i = (k.indexOf(COW.hatId) + 1) % k.length; SET.hat = k[i]; saveSet(); wearHat(k[i]); leatherSound(); toast('Kapelusz: ' + HATS[k[i]].name.toLowerCase() + '.'); }
 document.addEventListener('pointerlockchange', () => { if (locked() || !GAME.started || !GAME.ready) return; if (MAP.on) closeMap(); else if (performance.now() - (MAP.shut || -1e4) > 400) openMenu(); });
 $('optVol').addEventListener('input', () => { if (AU.master && !AU.muted) AU.master.gain.value = SET.vol; });
 function enterGame() { // the click that ends the loading screen also captures the mouse and unlocks the sound
@@ -188,7 +187,7 @@ async function main() {
   // start: horse by the hitching rail, cowboy a few steps away; a saved game moves them later
   HS.pos.set(-12.5, 0, -6.5); HS.yaw = 0.25; updateHorseMotion(0.016, false);
   const st = horsePointWorld([0.4, 0, -3.2], new V3()); CW.pos.set(st.x, 0, st.z); CW.yaw = HS.yaw - Math.PI / 2 + 0.35; CAM.yaw = CW.yaw + 0.25; CAM.pitch = 0.16;
-  updateGrass(CW.pos.x, CW.pos.z, true); paintMap(); lap('map'); await buildWild(0.95, 0.985); lap('animals'); buildHaulCart(); await buildFolk(); lap('folk'); setupArms(); if (window.START) loadGame(window.START); for (let i = 0; i < 3; i++) step(1 / 60);
+  updateGrass(CW.pos.x, CW.pos.z, true); paintMap(); lap('map'); await buildWild(0.95, 0.985); lap('animals'); buildHaulCart(); await buildFolk(); lap('folk'); initQuests(); setupArms(); if (window.START) loadGame(window.START); for (let i = 0; i < 3; i++) step(1 / 60);
   progress(0.99, 'Dociągam popręg…'); await nextFrame();
   await warmUp(); render(); lap('ready'); progress(1, 'Gotowe');
   GAME.ready = true; if (window.START === 'new') saveGame('auto'); document.body.classList.add('ingame'); $('loader').classList.add('ready'); $('msg').textContent = 'Kliknij, aby rozpocząć';

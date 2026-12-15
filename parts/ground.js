@@ -46,7 +46,7 @@ function startPainter() { // the programs compile on the driver's own threads; p
 }
 async function paintGround() {
   await PAINTER.ready;
-  const S = Q.grass > 0.5 ? 1024 : 512, tri = PAINTER.tri;
+  const S = Q.grass > 0.3 ? 1024 : 512, tri = PAINTER.tri;
   const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', mk = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false });
   const tmp = new THREE.WebGLRenderTarget(S, S, { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearFilter });
   const arr = () => { const t = new THREE.WebGLArrayRenderTarget(S, S, GROUND.n, { depthBuffer: false }); Object.assign(t.texture, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8 }); return t; }; // the target ignores texture options given to its constructor
@@ -61,7 +61,7 @@ void main(){ float c = h(vec2(0.0)), x = (h(vec2(1, 0)) - h(vec2(-1, 0))) * 0.6 
 const LAND_GLSL = `uniform sampler2D uLA; uniform sampler2D uLB; const float L_INV = ${LANDTEX.inv.toExponential(6)}, L_HALF = ${(0.5 / LAND.N).toExponential(6)};
 vec2 landUV(vec2 p){ return p * L_INV + 0.5; } vec4 landB(vec2 p){ return texture2D(uLB, landUV(p) + L_HALF); }\n`;
 function terrainMaterial(far) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }), two = Q.grass > 0.5;
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }), two = Q.grass > 0.3, gnear = +(Q.groundNear || 70).toFixed(1);
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { uN3: { value: N3 }, uNear: TERR.uC, tGc: GROUND.col, tGn: GROUND.nrm, uLA: LANDTEX.uA, uLB: LANDTEX.uB });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aG; varying vec4 vG; varying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG = aG; vW = (modelMatrix * vec4(position, 1.0)).xyz;');
@@ -73,7 +73,7 @@ void tile(float l, float sz, vec2 p, float mixr, out vec4 c, out vec3 n){ vec2 u
 void over(float l, float sz, float amt, vec3 tint, float ro, float mixr){ if (amt < 0.004) return; vec4 c; vec3 n; tile(l, sz, gW.xz, mixr, c, n); float k = clamp(amt + (amt * (1.0 - amt)) * 4.0 * ((c.a - gHh) * 1.5) * mix(0.3, 1.0, gNear), 0.0, 1.0); k = mix(k, smoothstep(0.2, 0.8, k), gNear * 0.8); gC = mix(gC, c.rgb * tint, k); gHh = mix(gHh, c.a, k); gS = mix(gS, n.xy, k); gA = mix(gA, n.z, k); gRo = mix(gRo, ro, k); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 ${far ? 'if (max(abs(vW.x - uNear.x), abs(vW.z - uNear.y)) < uNear.z) discard;' : ''}
-{ vec3 W = vW; gW = W; gX = dFdx(W.xz); gY = dFdy(W.xz); float dist = length(vViewPosition); gNear = 1.0 - smoothstep(12.0, 70.0, dist);
+{ vec3 W = vW; gW = W; gX = dFdx(W.xz); gY = dFdy(W.xz); float dist = length(vViewPosition); gNear = 1.0 - smoothstep(${two ? '12.0' : '9.0'}, ${gnear.toFixed(1)}, dist);
   vec4 B = landB(W.xz), A = texture2D(uLA, landUV(W.xz)); float des = B.r, wood = B.g, flow = B.b; vec3 q3 = vec3(W.x, 3.0, W.z);
   float a = fbm3(q3, 0.47), b = fbm3(q3 + 17.0, 2.6), m1 = nz(q3 + 31.0, 0.33), m2 = nz(q3 + 47.0, 0.21), m3 = nz(q3 + 71.0, 0.17), br = nz(q3 + 5.0, 0.83) * 0.6 + nz(q3 + 8.0, 2.3) * 0.4, big = nz(q3 + 90.0, 0.045);
   gC = vec3(0.2); gHh = 0.4; gS = vec2(0.0); gA = 1.0; gRo = 0.97; float pr = clamp(1.0 - des - wood, 0.0, 1.0);

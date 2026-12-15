@@ -21,18 +21,19 @@ proceduralne, tylko kod, bez tekstur (wyjątki: nagrania w `assets/sounds/` oraz
 | `parts/ground.js` | Osiem tekstur podłoża malowanych na karcie przy starcie (`PAINT_GLSL`, `paintGround`) i materiał ziemi `terrainMaterial`. |
 | `parts/scatter.js` | Co widać: `VIEW`, `scatter()` (rysuje tylko widoczne egzemplarze), `wrapField()` (drobiazgi powtarzane wokół gracza), `shadowRule()`, `updateView()`. |
 | `parts/world.js` | Dalekie kafle i góry, gatunki traw i drzew, staw, kolizje `COL`, trawa, drzewa, krzewy, skały, góry, zagroda, strzelnica, biegacze; `FLOORS` i `groundAt()`. |
-| `parts/house.js` | Chata z wnętrzem: `buildCabin()`, `furnish()`, bryły kolizji `solid()`, drzwi, szyby, ogień, światło wewnątrz. |
+| `parts/house.js` | Chata z wnętrzem: `buildCabin()`, `furnish()`, bryły kolizji `solid()`, drzwi, szyby, ogień, światło wewnątrz; dalekie proxy `HOUSE.proxy` (`Q.houseLod`). |
 | `parts/places.js` | Miejsca na mapie: wiatrak, wóz, obóz, kopalnia, pogorzelisko, groby, telegraf, drogowskazy, łuk skalny, iglice, saguaro, kości. `SITE` (położenie i promień), `updatePlaces()`. |
-| `parts/town.js` | Wioska Suchy Potok: `LOTS` (działki), `street(s, d)`, `buildTown()`, wnętrza, kolizje, pociski, szyby, światło lamp, drzwi wahadłowe. |
+| `parts/town.js` | Wioska Suchy Potok: `LOTS` (działki), `street(s, d)`, `buildTown()`, wnętrza, kolizje, pociski, szyby, światło lamp, drzwi wahadłowe; dalekie proxy budynków (`Q.townLod`). |
 | `parts/folk.js` | Mieszkańcy: `FOLK_LIST` (kto, gdzie, co mówi), ubrania, chodzenie, reakcja na broń, `folkUse()`. |
 | `parts/cart.js` | Wóz do konia: `CART`, zaprzęganie, jazda za koniem, ładunek (8 sztuk). |
 | `parts/shops.js` | Cały handel: `SHOP_ROWS` (rusznikarz, bank, bar, kupiec, stojak w chacie), `openShop(rodzaj)`, `townUse()`. |
+| `parts/quests.js` | Zlecenia: tablica ogłoszeń przy saloonie, zadania od mieszkańców, HUD u góry (`#quests`), wiersz `SHOP_ROWS.quests`, zapis `questSave()`/`questLoad()`. |
 | `parts/motion.js` | IK, chody i fizyka konia, ruch kowboja, jazda, wodze (Verlet). |
 | `parts/mount.js` | Wsiadanie i zsiadanie: klatki kluczowe `MOUNT`/`DISMOUNT`, chwyty `GRIP`, `updateMount()`. |
 | `parts/gun.js` | Cząsteczki, puszki/butelki/tarcze, `trace()`, strzał, trafienia, przeładowanie, poza ręki z bronią. |
 | `parts/arms.js` | Broń: tabela `ARMS`, modele karabinów i dubeltówki, zmiana i noszenie na plecach, stojak w chacie (`buildRack`, tylko własna broń), portfel `PURSE` (też `bank`, `kit`). |
 | `parts/touch.js` | Fizyka kontaktu: tarcze (`hitPlate`, `bodyPlate`), meble (`MOVERS`), kopanie puszek, ręka na przeszkodzie. |
-| `parts/animals.js` | Zwierzęta: modele SDF, szkielety, AI, chody, trafienia, upadek, ptaki. |
+| `parts/animals.js` | Zwierzęta: modele SDF (jeleń, zając, kojot, bizon, widłoróg, pancernik), szkielety, AI, chody, trafienia, upadek, ptaki; LOD `near`/`far` i futro wg `Q.animFar`/`Q.furFar`. |
 | `parts/hunt.js` | Po strzale: rany i krew na zwierzęciu, ślady i kałuże na ziemi, noszenie zdobyczy, troczenie do siodła, ceny i sprzedaż. |
 | `parts/bigfoot.js` | Wielka Stopa (`KIND.foot`): model, futro, chód, upadek, ślady stóp, rzadkie pojawianie się. |
 | `parts/vitals.js` | Życie i stamina kowboja i konia: `harm()`, `tire()`, odpoczynek, omdlenie i pobudka pod chatą, wskaźniki. |
@@ -61,7 +62,7 @@ npm run test         # zrzuty do shots/ (utwórz folder shots/ wcześniej)
 ```
 Repozytorium git: gałąź `main`, bez zdalnego; `kowboj.html` też jest w repozytorium, więc buduj przed zapisem.
 Po zmianach zawsze: build → test → obejrzyj zrzuty i sprawdź konsolę (`[pageerror]`, `[error]`).
-`?q=low|medium|high` w adresie wybiera jakość (low buduje się najszybciej — dobre do iteracji).
+`?q=low|medium|high` w adresie wybiera jakość (low buduje się najszybciej — dobre do iteracji). W testach URL bez `.html` (`/kowboj?q=…`), bo `npx serve` przekierowuje `kowboj.html` → `kowboj` i gubi `?q=`.
 
 ## Architektura silnika
 
@@ -111,7 +112,7 @@ Ludzie: w `blender/` `blender -b kowboj.blend -P skrypty/ludzie.py`.
 - **Chód mieszkańców:** `poseFolk` używa tych samych tabel przez `walkSwing()`.
 - **Cofanie konia:** `HS.rev` (0–1) przełącza nogi na pary po przekątnej z krótkim krokiem; `L.cut` (skrócona poprawka kopyta) działa tylko prawie w miejscu.
 - **Strój** (`outfit.js`): atrybut `aCloth` (waga, numer) i tablica `cowU.uHem` przesuwają wierzchołki: 0–11 dół kamizelki, 12–13 rękawy, 14–15 nogawki, 16–23 rondo. Końce chusty to osobna siatka Verleta w świecie (`FIT.tails`). `updateOutfit()` musi iść po pozach, a przed `render()`.
-- **Kapelusze:** nowy wpis w `HATS` + `<option>` w `#optHat` (`head.html`). Wybór w ustawieniach lub K, zapisany w `SET.hat`.
+- **Kapelusze:** nowy wpis w `HATS`. Wybór klawiszem K, zapisany w `SET.hat` (w ustawieniach nie ma już wyboru kapelusza).
 - **Rewolwer** (`gun.js`): stan `GUN`; pociski balistyczne sprawdzane co klatkę przez `trace()`; `impact()` zależnie od `mat`
   (`ground | water | rock | wood | tree | can | bottle | plate | pane | hide | bird`). Cele: `makeBody('can'|'bottle', x, y, z)`, `PLATES`; blaty
   (podpory dla puszek): `TABLES`. Stłuczone butelki i strącone puszki wracają po kilkunastu sekundach, gdy gracz odejdzie.
@@ -127,6 +128,7 @@ Ludzie: w `blender/` `blender -b kowboj.blend -P skrypty/ludzie.py`.
 - **Dźwięk wozu:** cicha pętla `cartSound()` i rzadkie stuknięcia `cartKnock()`; bez ostrych, wysokich tonów.
 - **Wóz** (`cart.js`): E przy wozie zaprzęga/odpina (koń do kilku metrów), E ze zdobyczą kładzie, G zdejmuje. Zaprzężony koń: najwyżej ok. 6,4 m/s (mniej z ładunkiem), bez skoków, szersze skręty. Zwierzę na wozie ma `carried = 'cart'`.
 - **Handel** (`shops.js`): okno sklepu zatrzymuje grę i zwalnia mysz. Omdlenie zabiera 20% gotówki (maks. $40, `robbed()`), pieniądze w banku są bezpieczne; odsetki 2% co 10 min (maks. $5). Bandaż z plecaka zużywa się zamiast omdlenia.
+- **Zlecenia** (`quests.js`): tablica przy saloonie (`street(-7.4, -7.1)`, E otwiera `openShop('quests')`) daje 3 ogłoszenia („ubij” albo „dostarcz” — liczy zabite zwierzęta i sprzedane Ruth), mieszkańcy z `npcOffer` dają własne zadanie przy rozmowie (`questTalk()`); nagroda wpada od razu (`finishQuest`). Aktywne zadania rysuje HUD `#quests` u góry. Postęp wołają `questKill()` z `fell()`/`dropBird()`, `questSold()` z `sellGame()`; zapis przez `questSave()`/`questLoad()`.
 - **Głosy:** mieszkańcy mówią wymyślonym językiem jak w Simsach (`voice.js`), a polski tekst jest tylko w napisie. `gabWord()` zamienia słowo zawsze na to samo zmyślone słowo, `gabble(tekst, F.voice)` zwraca próbki 24 kHz. `F.voice` = `{ f0 (Hz), pace, tract (kobieta ok. 0,86), rough, breath, lively }`. Bez głosów systemu i bez nagrań. `speak(F, tekst)` odtwarza, `hush()` ucisza.
 - **Mieszkańcy** (`folk.js`): pociski ich nie ranią; celowanie = ręce w górę, strzał w pobliżu = kucają. Przy `?sdf` ich nie ma.
 - **Wielka Stopa:** stado z `rare: true` (`rareHerd`): pierwszy raz po 7 min, potem co 4 min 12% szans. Do testów: `__game.showFoot(stado, d0, d1, false)`.
@@ -169,7 +171,7 @@ Ludzie: w `blender/` `blender -b kowboj.blend -P skrypty/ludzie.py`.
 - **Chody na Shift** (`HS.gear`, `HS.hold`, `INPUT.gait`), **ogon** (`updateTail`, łańcuch `TAIL`), **przeskok przez płot**
   (`tryVault`/`updateVault`, stan `CW.vault`) — w `motion.js`. `step()` dzieli zbyt długi ruch na 1–4 podkroki.
 - **Menu i ustawienia:** (Kontynuuj / Nowa gra / Zapisz / Wczytaj) `#start`/`#menu` w `head.html` działa przed silnikiem; moduł czeka na `window.PLAY` (klik „Nowa gra”, „Kontynuuj” albo „Wczytaj”), dopiero
-  potem buduje świat, a na końcu `enterGame()` czeka na klik. `openMenu()` w `game.js` to pauza (gra stoi); `SET` (grafika, cienie, trawa, drzewa, głośność, mysz, oś Y, FPS, klawisze) w `localStorage`.
+  potem buduje świat, a na końcu `enterGame()` czeka na klik. `openMenu()` w `game.js` to pauza (gra stoi, „Pauza” w `#sub`); `SET` (grafika, głośność, mysz, oś Y, FPS, klawisze) w `localStorage`. Cienie, gęstość trawy i zasięg drzew zawsze podążają za presetem jakości, a zmiana klawiszy (sterowanie) jest w ustawieniach.
   `?q=` w adresie ma pierwszeństwo przed zapisaną grafiką. Lista dalszych prac: `PROMPT.md`.
 - **Kamera:** `updateCamera` (TPP, przybliżenie przy celowaniu, odrzut `CAM.kick`, kolizje).
 - **Post:** `setupPost`/`render`; przy niskim FPS gra obniża rozdzielczość, a potem wyłącza efekty.
@@ -187,4 +189,5 @@ Grafikę zmienia się tylko w menu głównym (w pauzie opcje z klasą `gfx` są 
 ## Znane ograniczenia
 
 Brak RTX (WebGL), animacje proceduralne (nie mocap), brak sterowania dotykowego, woda odbija tylko niebo (bez drzew),
-najdalsze drzewa to płaskie billboardy (Wysoka > 420 m, Ultra > 900 m; w gęstym lesie bliżej), na Niskiej brak mgły wolumetrycznej i głębi ostrości. Testowane na RTX 4060 w Chrome; słabsze karty i inne przeglądarki niesprawdzone.
+najdalsze drzewa to płaskie billboardy (Wysoka > 420 m, Ultra > 900 m; w gęstym lesie bliżej), na Niskiej brak mgły wolumetrycznej i głębi ostrości.
+Niska jest ustawiona pod słabsze/integracyjne GPU: brak antialiasingu, cienie 1024 bez PCF-soft, DPR 0,9, krótsze zasięgi LOD zwierząt/futra/budynków/terenu (`Q.animFar`, `Q.furFar`, `Q.townLod`, `Q.houseLod`, `Q.groundNear`). Na Niskiej trawy prawie nie ma (`Q.grass` 0,05) i nie bierze ona cieni, a drobiazgi (ściółka, krzewy, paprocie, chwasty) nie rzucają cieni (`SH_SMALL`); na Średniej trawy jest połowa dawnej gęstości. Nie testowano na prawdziwym integrze ani innych przeglądarkach.

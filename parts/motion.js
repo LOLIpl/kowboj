@@ -604,7 +604,7 @@ function updateVault(dt, t) {
 }
 function endVault(V, c) { CW.vault = null; CW.y = V.y1; CW.vy = 0; CW.grounded = true; CW.crouchV = c; for (const F of CW.feet) F.init = false; stepSound(CW.pos, 5); dustPuff(CW.pos.x, CW.y, CW.pos.z, 4, 0.7); }
 function footUse(act) { // E on foot: the house first, then whatever lies or is carried; the horse is asked last
-  return houseUse(act) || townUse(act) || cartLoad(act) || (nearHorse() && !GAME.carry ? '' : gameUse(act) || cartUse(act) || folkUse(act));
+  return houseUse(act) || townUse(act) || cartLoad(act) || (nearHorse() && !GAME.carry ? '' : gameUse(act) || cartUse(act) || folkUse(act) || questUse(act));
 }
 function dismountSide() { // down on the side he looks towards, unless something stands there
   const f = fwd(HS.yaw), c = fwd(CAM.yaw), want = -c.x * f.z + c.z * f.x > 0.35 ? 1 : -1, free = s => { const p = horsePointWorld([SADDLE.mount[0], 0, 0.9 * s], new V3()), q = { x: p.x, z: p.z }; return !collide(q, 0.26, HS.y) && waterDepth(p.x, p.z) < 0.5; }; return free(want) || !free(-want) ? want : -want;

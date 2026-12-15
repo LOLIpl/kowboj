@@ -25,6 +25,10 @@ const HARE_S = { hips: [-0.13, 0.17], spine: [-0.03, 0.19], chest: [0.08, 0.17],
   fl: [[0.085, 0.175], [0.055, 0.12], [0.085, 0.065], [0.080, 0.019], [0.094, 0]], hl: [[-0.12, 0.17], [-0.03, 0.115], [-0.165, 0.062], [-0.080, 0.018], [-0.062, 0]], fr: [0.0165, 0.0115, 0.0100], hr: [0.036, 0.0130, 0.0110] };
 const BISON_S = { hips: [-0.75, 1.22], spine: [-0.10, 1.20], chest: [0.42, 1.15], neck1: [0.74, 1.17], neck2: [0.92, 1.12], head: [1.06, 1.06], ear: [1.03, 1.06, 0.19], tail: [[-1.08, 1.27], [-1.15, 1.02], [-1.16, 0.78]], fz: 0.185, hz: 0.175,
   fl: [[0.50, 1.20], [0.40, 0.76], [0.48, 0.43], [0.47, 0.125], [0.52, 0]], hl: [[-0.74, 1.14], [-0.56, 0.80], [-0.87, 0.53], [-0.85, 0.135], [-0.80, 0]], fr: [0.120, 0.066, 0.047], hr: [0.145, 0.060, 0.046] };
+const PRONG_S = { hips: [-0.37, 0.88], spine: [-0.04, 0.86], chest: [0.24, 0.84], neck1: [0.34, 0.94], neck2: [0.45, 1.12], head: [0.56, 1.28], ear: [0.55, 1.33, 0.043], tail: [[-0.55, 0.92], [-0.62, 0.84]], fz: 0.075, hz: 0.080,
+  fl: [[0.26, 0.90], [0.19, 0.62], [0.245, 0.35], [0.238, 0.09], [0.27, 0]], hl: [[-0.40, 0.86], [-0.27, 0.62], [-0.50, 0.41], [-0.49, 0.10], [-0.46, 0]], fr: [0.042, 0.021, 0.0155], hr: [0.050, 0.022, 0.0155] };
+const ARMA_S = { hips: [-0.26, 0.21], spine: [-0.02, 0.20], chest: [0.18, 0.19], neck1: [0.24, 0.185], neck2: [0.29, 0.16], head: [0.37, 0.135], ear: [0.35, 0.19, 0.028], tail: [[-0.35, 0.19], [-0.48, 0.15], [-0.62, 0.11]], fz: 0.095, hz: 0.10, paw: true,
+  fl: [[0.18, 0.19], [0.14, 0.12], [0.18, 0.06], [0.175, 0.015], [0.19, 0]], hl: [[-0.25, 0.18], [-0.18, 0.12], [-0.30, 0.065], [-0.285, 0.015], [-0.27, 0]], fr: [0.024, 0.014, 0.010], hr: [0.033, 0.016, 0.011] };
 function wildModels() {
   return {
     deer: beast(DEER_S, (E, N) => {
@@ -55,10 +59,31 @@ function wildModels() {
       for (const [X, s] of LR) { const a = vnorm([-0.35, -0.12, 1 * s]), [, b, c] = basis(a, [0, 1, 0]); Ell(vmad([1.03, 1.035, 0.155 * s], a, 0.06), [0.095, 0.042, 0.022], 0.02, 'ear' + X, [a, b, c]); } CUR_MAT = null;
       N('tail1', [-1.06, 1.27], [-1.14, 1.04], 0.034, 0.024, 0.04); N('tail2', [-1.14, 1.04], [-1.155, 0.80], 0.022, 0.021, 0.02); N('tail3', [-1.155, 0.80], [-1.15, 0.66], 0.030, 0.012, 0.02);
     }),
+    pronghorn: beast(PRONG_S, (E, N) => {
+      E('chest', 0.20, 0.78, 0, 0.205, 0.150, 0.112, 0.06, -0.10); E('spine', -0.07, 0.76, 0, 0.285, 0.142, 0.118, 0.07, 0.05); E('hips', -0.38, 0.81, 0, 0.185, 0.135, 0.105, 0.06, -0.24);
+      E('chest', 0.18, 0.88, 0, 0.135, 0.048, 0.047, 0.06); E('spine', -0.07, 0.875, 0, 0.255, 0.037, 0.050, 0.06); E('hips', -0.38, 0.875, 0, 0.145, 0.052, 0.070, 0.06, -0.2);
+      E('scap*', 0.265, 0.79, 0.072, 0.075, 0.135, 0.043, 0.05, -0.28); E('scap*', 0.205, 0.675, 0.078, 0.062, 0.062, 0.038, 0.04);
+      E('fem*', -0.37, 0.76, 0.074, 0.110, 0.140, 0.050, 0.06, 0.38); E('fem*', -0.29, 0.65, 0.080, 0.070, 0.068, 0.038, 0.04);
+      N('neck1', [0.31, 0.90], [0.46, 1.12], 0.106, 0.070, 0.07, 0, 0, [1, 1, 0.82]); N('neck2', [0.44, 1.09], [0.57, 1.29], 0.072, 0.052, 0.045, 0, 0, [1, 1, 0.86]);
+      E('head', 0.615, 1.315, 0, 0.078, 0.055, 0.047, 0.030, -0.42); N('head', [0.655, 1.29], [0.795, 1.21], 0.040, 0.026, 0.032, 0, 0, [1, 1, 0.88]); E('head', 0.625, 1.275, 0.021, 0.060, 0.032, 0.021, 0.025, -0.5);
+      E('head', 0.652, 1.342, 0.037, 0.023, 0.011, 0.012, 0.018, -0.5); CUR_MAT = 'nose'; E('head', 0.807, 1.205, 0, 0.016, 0.016, 0.018, 0.010); CUR_MAT = null;
+      CUR_MAT = 'ear'; for (const [X, s] of LR) { const a = vnorm([-0.25, 0.62, 0.74 * s]), [, b, c] = basis(a, vnorm([0.65, 0, 0.45 * s])); Ell(vmad([0.55, 1.33, 0.043 * s], a, 0.082), [0.095, 0.035, 0.010], 0.015, 'ear' + X, [a, b, c]); Ell(vmad(vmad([0.55, 1.33, 0.043 * s], a, 0.092), c, (c[0] > 0 ? 1 : -1) * 0.011), [0.070, 0.021, 0.010], 0.007, 'ear' + X, [a, b, c], 1); } CUR_MAT = null;
+      N('tail1', [-0.545, 0.93], [-0.605, 0.875], 0.023, 0.018, 0.025); N('tail2', [-0.605, 0.875], [-0.635, 0.80], 0.018, 0.010, 0.014);
+    }),
+    armadillo: beast(ARMA_S, (E, N) => {
+      E('chest', 0.15, 0.185, 0, 0.175, 0.100, 0.125, 0.035, -0.05); E('spine', -0.04, 0.195, 0, 0.220, 0.108, 0.135, 0.045); E('hips', -0.27, 0.185, 0, 0.140, 0.085, 0.100, 0.035, -0.18);
+      CUR_MAT = 'shell'; for (const [x, y, rx, ry] of [[-0.235, 0.235, 0.075, 0.070], [-0.145, 0.255, 0.082, 0.078], [-0.055, 0.260, 0.086, 0.075], [0.035, 0.255, 0.090, 0.070], [0.125, 0.235, 0.085, 0.060]]) { E('spine', x, y, 0, rx, ry, 0.145, 0.016); E('spine', x, y - 0.045, 0.100, rx * 0.82, ry * 0.55, 0.034, 0.012); E('spine', x, y - 0.045, -0.100, rx * 0.82, ry * 0.55, 0.034, 0.012); }
+      CUR_MAT = null; N('neck1', [0.22, 0.185], [0.32, 0.16], 0.082, 0.060, 0.045); E('head', 0.365, 0.145, 0, 0.075, 0.050, 0.045, 0.022, -0.32); N('head', [0.405, 0.13], [0.505, 0.105], 0.034, 0.018, 0.024, 0, 0, [1, 1, 0.8]); CUR_MAT = 'nose'; E('head', 0.515, 0.103, 0, 0.012, 0.012, 0.013, 0.008); CUR_MAT = 'ear';
+      for (const [X, s] of LR) { const a = vnorm([-0.20, 0.92, 0.35 * s]), [, b, c] = basis(a, [1, 0, 0]); Ell(vmad([0.35, 0.19, 0.028 * s], a, 0.035), [0.045, 0.028, 0.009], 0.010, 'ear' + X, [a, b, c]); }
+      CUR_MAT = 'shell'; N('tail1', [-0.34, 0.19], [-0.47, 0.155], 0.048, 0.043, 0.035); N('tail2', [-0.47, 0.155], [-0.57, 0.125], 0.043, 0.032, 0.028); N('tail3', [-0.57, 0.125], [-0.63, 0.105], 0.032, 0.012, 0.020); CUR_MAT = null;
+    }),
   };
 }
 /* coats: base colours as plain hex, belly light, legs and back by height and normal */
-const HIDE = { deer: ['#8d7255', '#6f5640', '#cdbda2'], coyote: ['#9b8668', '#62513f', '#d6c6a6'], hare: ['#93806180', '#5d4c3a', '#d8ccb6'], bison: ['#5a3c25', '#2a1a11', '#6d4a2e'] };
+const HIDE = {
+  deer: ['#8d7255', '#6f5640', '#cdbda2'], coyote: ['#9b8668', '#62513f', '#d6c6a6'], hare: ['#93806180', '#5d4c3a', '#d8ccb6'], bison: ['#5a3c25', '#2a1a11', '#6d4a2e'],
+  pronghorn: ['#b28a58', '#7b5535', '#eadfc7'], armadillo: ['#807464', '#51483c', '#b6aa93'],
+};
 function hideColor(kind, S) {
   const [a, b, w] = HIDE[kind].map(h => C(h.slice(0, 7))), top = S.chest[1], leg = S.fl[1][1];
   return (q, o) => {
@@ -70,8 +95,30 @@ function hideColor(kind, S) {
     } else if (kind === 'coyote') {
       c.lerp(w, clamp(under * 0.9 + smoothstep(0.35, 0.1, y) * 0.25, 0, 0.9)); c.lerp(C('#a8744a'), smoothstep(0.42, 0.25, y) * 0.5 + (q.wOf('earL') + q.wOf('earR')) * 0.7); blk = smoothstep(0.55, 0.95, ny) * smoothstep(0.50, 0.56, y) * smoothstep(0.42, 0.62, n1) * 0.75; if (x < -0.555 && y < 0.31) blk = 0.95; if (q.wOf('head') > 0.5) { const t = x - 0.49; c.lerp(C('#a8744a'), smoothstep(0, 0.05, t) * 0.5 * smoothstep(0, 0.4, ny)); wht = smoothstep(-0.1, -0.5, ny) * smoothstep(-0.03, 0.02, t) * 0.85; } wht = Math.max(wht, 0.55 * smoothstep(0.05, 0.75, q.nx - ny * 0.3 + (n1 - 0.5) * 0.4) * smoothstep(0.21, 0.28, x) * smoothstep(0.69, 0.62, y));
     } else if (kind === 'hare') { c.lerp(w, under * 0.9); blk = smoothstep(0.5, 0.75, n1) * 0.35 * smoothstep(0.1, 0.18, y); if (m === 'tail') { wht = ny < 0.5 ? 0.95 : 0; blk = ny > 0.6 ? 0.9 : 0; } if (m === 'ear' && y > 0.395) blk = 0.95; if (y < 0.05) c.lerp(w, 0.4); }
-    else { const fr = smoothstep(-0.05, 0.35, x); c.lerp(C('#7c5433'), (1 - fr) * 0.35 + smoothstep(1.2, 1.5, y) * 0.35 * smoothstep(0.75, 0.4, x)); c.lerp(b, fr * smoothstep(1.15, 0.85, y) * 0.8 + q.wOf('head') * 0.85 + smoothstep(0.7, 0.5, y) * 0.9); if (x < -1.1 && y < 0.8) blk = 0.8; blk = Math.max(blk, q.wOf('head') * 0.35); }
-    if (m === 'nose') { blk = 1; wht = 0; bare = 0.7; } if (m === 'ear' && kind !== 'hare') { const inner = smoothstep(0.1, 0.6, kind === 'deer' ? q.nx : q.nx * 0.9 + q.nz * Math.sign(z) * 0.3); if (kind !== 'bison') { c.lerp(w, inner * 0.8); blk = Math.max(blk, kind === 'deer' ? smoothstep(0.15, 0.2, Math.hypot(x - 0.575, y - 1.405, Math.abs(z) - 0.045)) * 0.5 * (1 - inner) : 0); } }
+    else if (kind === 'bison') { const fr = smoothstep(-0.05, 0.35, x); c.lerp(C('#7c5433'), (1 - fr) * 0.35 + smoothstep(1.2, 1.5, y) * 0.35 * smoothstep(0.75, 0.4, x)); c.lerp(b, fr * smoothstep(1.15, 0.85, y) * 0.8 + q.wOf('head') * 0.85 + smoothstep(0.7, 0.5, y) * 0.9); if (x < -1.1 && y < 0.8) blk = 0.8; blk = Math.max(blk, q.wOf('head') * 0.35); }
+    else if (kind === 'pronghorn') { // tan back, white belly and rump, two pale bars on the throat
+      c.lerp(w, clamp(under * 0.95 + smoothstep(0.66, 0.38, y) * 0.18, 0, 0.95));
+      c.lerp(w, smoothstep(-0.34, -0.48, x) * smoothstep(0.58, 0.82, y) * smoothstep(1.02, 0.88, y) * 0.9);
+      const neck = Math.max(q.wOf('neck1'), q.wOf('neck2')) * smoothstep(0.18, 0.32, x);
+      c.lerp(w, neck * (smoothstep(0.94, 0.98, y) * smoothstep(1.06, 1.02, y) + smoothstep(1.10, 1.14, y) * smoothstep(1.22, 1.18, y)) * 0.85);
+      c.lerp(w, q.wOf('head') * smoothstep(0.55, 0.42, x) * smoothstep(1.20, 1.28, y) * 0.45);
+      if (q.wOf('head') > 0.45) blk = Math.max(blk, smoothstep(0.74, 0.81, x) * smoothstep(1.30, 1.24, y) * 0.85);
+      blk = Math.max(blk, smoothstep(0.32, 0.5, Math.abs(z)) * 0.0);
+      blk = Math.max(blk, 0.40 * smoothstep(0.62, 0.94, n1) * smoothstep(0.90, 0.72, y));
+    } else { // armadillo: banded shell, pale throat, legs and underside
+      const shelly = m === 'shell' || (q.wOf('spine') + q.wOf('hips')) * smoothstep(0.16, 0.22, y) > 0.35;
+      if (shelly) {
+        c.copy(C('#786c5b')).multiplyScalar(0.72 + 0.46 * n0);
+        const band = smoothstep(0.30, 0.62, Math.abs(Math.sin(x * 26.0 + n0 * 2.0)));
+        c.lerp(C('#4d4438'), band * 0.52); blk = 0.16 + band * 0.18; wht = 0; bare = 0.28;
+      } else {
+        c.lerp(w, under * 0.9); c.lerp(C('#a3957d'), smoothstep(0.86, 0.62, y) * 0.45);
+        if (q.wOf('head') > 0.45) { c.lerp(C('#a99b83'), 0.55); blk = Math.max(blk, smoothstep(0.44, 0.50, x) * 0.45); }
+        blk = Math.max(blk, 0.28 * smoothstep(0.62, 0.85, n1) * smoothstep(0.18, 0.08, y));
+      }
+    }
+    if (m === 'nose') { blk = 1; wht = 0; bare = 0.7; } if (m === 'ear' && kind !== 'hare' && kind !== 'armadillo') { const inner = smoothstep(0.1, 0.6, kind === 'deer' ? q.nx : q.nx * 0.9 + q.nz * Math.sign(z) * 0.3); if (kind !== 'bison') { c.lerp(w, inner * 0.8); blk = Math.max(blk, kind === 'deer' ? smoothstep(0.15, 0.2, Math.hypot(x - 0.575, y - 1.405, Math.abs(z) - 0.045)) * 0.5 * (1 - inner) : 0); } }
+    if (m === 'ear' && kind === 'armadillo') { c.lerp(C('#b1a28a'), 0.35); blk = 0.12; }
     const hoof = m === 'hoof' && !S.paw && y < S.fl[3][1] * 0.52; if (hoof) c.copy(C('#1d1815')); c.multiplyScalar(0.92 + n0 * 0.2);
     let fx = -0.85, fy = -0.45; const lw = smoothstep(leg * 1.1, leg * 0.8, y); fx = lerp(fx, 0, lw); fy = lerp(fy, -1, lw); if (q.wOf('head') > 0.4) { fx = -0.8; fy = 0.35; } const dt = fx * q.nx + fy * ny; o.flow[0] = fx - q.nx * dt; o.flow[1] = fy - ny * dt; o.flow[2] = -nz * dt;
     o.pat[0] = wht; o.pat[1] = blk * (1 - wht); o.pat[2] = bare; o.rough = hoof ? 0.45 : 0.72; o.sheen = hoof ? 0 : 0.25; o.metal = 0; o.bump = hoof ? 7 : 0; o.breath = (q.wOf('spine') + q.wOf('chest')) * smoothstep(top, top * 0.8, y);
@@ -98,19 +145,28 @@ const KIND = {
   coyote: { S: COYO_S, h: 0.0082, hp: 1, r: 0.22, tall: 0.8, walk: 1.2, run: 9.5, flee: 38, see: 75, stride: [0.75, 3.1], lift: [0.06, 0.15], bob: 0.06, rc: 0.12, rn: 0.07, rh: 0.075, heart: [0.16, 0.46, 0.10], graze: [-1.30, -0.30, 0.85, 0.02, -0.06], off: [[0, 0.25, 0.5, 0.75], [0, 0.5, 0.14, 0.62]], eye: [0.496, 0.752, 0.033, 0.0085], lie: 0.085 },
   hare: { S: HARE_S, h: 0.0054, hp: 1, r: 0.12, tall: 0.4, walk: 0.55, run: 10.5, flee: 13, see: 34, stride: [0.34, 2.5], lift: [0.03, 0.12], bob: 0.16, rc: 0.095, rn: 0.04, rh: 0.055, heart: [0.06, 0.15, 0.07], graze: [-0.80, -0.20, 0.55, 0, -0.06], off: [[0, 0.5, 0.04, 0.6], [0, 0.48, 0.05, 0.62]], eye: [0.203, 0.278, 0.029, 0.0075], lie: 0.065 },
   bison: { S: BISON_S, h: 0.0215, hp: 5, r: 0.62, tall: 1.8, walk: 0.7, run: 9.0, flee: 17, see: 60, stride: [1.5, 4.6], lift: [0.12, 0.24], bob: 0.10, rc: 0.38, rn: 0.26, rh: 0.24, heart: [0.42, 0.92, 0.19], graze: [-0.30, -0.26, -0.18, 0.02, -0.02], off: [[0, 0.25, 0.5, 0.75], [0, 0.40, 0.14, 0.54]], eye: [1.212, 0.972, 0.146, 0.021], lie: 0.24 },
+  pronghorn: { S: PRONG_S, h: 0.0105, hp: 2, r: 0.28, tall: 1.3, walk: 0.9, run: 13.0, flee: 32, see: 88, stride: [1.05, 5.4], lift: [0.09, 0.25], bob: 0.15, rc: 0.155, rn: 0.075, rh: 0.09, heart: [0.20, 0.75, 0.13], graze: [-1.55, -0.26, 0.98, 0.03, -0.09], off: [[0, 0.25, 0.5, 0.75], [0, 0.48, 0.13, 0.58]], eye: [0.637, 1.333, 0.038, 0.0125], lie: 0.14 },
+  armadillo: { S: ARMA_S, h: 0.0050, hp: 1, r: 0.20, tall: 0.45, walk: 0.5, run: 4.6, flee: 9, see: 26, stride: [0.48, 1.9], lift: [0.035, 0.09], bob: 0.045, rc: 0.085, rn: 0.05, rh: 0.06, heart: [0.14, 0.18, 0.08], graze: [-0.90, -0.16, 0.55, 0.0, -0.10], off: [[0, 0.5, 0.06, 0.6], [0, 0.48, 0.05, 0.62]], eye: [0.412, 0.155, 0.028, 0.0075], lie: 0.07 },
 };
 async function buildWild(p0, p1) {
-  const M = wildModels(), names = ['deer', 'hare', 'coyote', 'bison'], lbl = { deer: 'Wypuszczam jelenie…', hare: 'Wypuszczam zające…', coyote: 'Wypuszczam kojoty…', bison: 'Wypuszczam bizony…' };
-  const eyeM = new THREE.MeshPhysicalMaterial({ color: 0x0a0705, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.03 });
-  for (let i = 0; i < names.length; i++) {
-    const k = names[i], K = KIND[k], m = M[k], a = lerp(p0, p1, i / 4), b = lerp(p0, p1, (i + 0.8) / 4), col = hideColor(k, K.S), q = Math.max(1, Q.cow * 0.95);
-    const near = (await meshModel(m, { h: K.h * q, smooth: 2, fall: K.S.chest[1] * 0.022 }, col, lbl[k], a, b)).geo, far = (await meshModel(m, { h: K.h * q * 2.1, smooth: 1, fall: K.S.chest[1] * 0.03 }, col, lbl[k], b, lerp(p0, p1, (i + 1) / 4))).geo;
+  const M = wildModels(), names = ['deer', 'hare', 'coyote', 'bison', 'pronghorn', 'armadillo'], lbl = { deer: 'Wypuszczam jelenie…', hare: 'Wypuszczam zające…', coyote: 'Wypuszczam kojoty…', bison: 'Wypuszczam bizony…', pronghorn: 'Wypuszczam widłorogi…', armadillo: 'Wypuszczam pancerniki…' };
+  const eyeM = new THREE.MeshPhysicalMaterial({ color: 0x0a0705, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.03 }), nSp = names.length;
+  for (let i = 0; i < nSp; i++) {
+    const k = names[i], K = KIND[k], m = M[k], a = lerp(p0, p1, i / nSp), b = lerp(p0, p1, (i + 0.8) / nSp), col = hideColor(k, K.S), q = Math.max(1, Q.cow * 0.95);
+    const near = (await meshModel(m, { h: K.h * q, smooth: 2, fall: K.S.chest[1] * 0.022 }, col, lbl[k], a, b)).geo, far = (await meshModel(m, { h: K.h * q * 2.1, smooth: 1, fall: K.S.chest[1] * 0.03 }, col, lbl[k], b, lerp(p0, p1, (i + 1) / nSp))).geo;
     let fur = null; const hk = Math.max(0.35, Q.hair);
     if (k === 'bison') { const dk = rgb('#23150d'), md = rgb('#4a2f1c'); fur = furGeo(m, 4200 * hk, (x, y, z, g, r) => { const hd = x > 0.98; if (x < 0.05 && y > 0.75) return r() < 0.10 ? { len: 0.045, w: 0.006, c: md, d: [-1, -0.5, 0] } : null; if (y < 0.55 || x < 0.05) return null; const beard = hd && y < 0.80 && x < 1.28, crown = hd && y > 1.04, chaps = !hd && y < 0.86 && x > 0.25 && x < 0.65; if (hd && !beard && !crown && x > 1.2) return null; return { len: beard ? 0.26 : crown ? 0.13 : chaps ? 0.17 : 0.10, w: 0.009, c: hd || chaps ? dk : md, d: beard ? [-0.1, -1, 0] : crown ? [0.5, 0.2, g[2] * 0.5] : [-0.5, -1, 0], up: beard ? 0.1 : 0.45, curl: [0, -0.16, 0] }; }, 5); }
     else if (k === 'coyote') { const gr = rgb('#8d7a5f'), dk = rgb('#33271e'), lt = rgb('#cfc0a0'); fur = furGeo(m, 3600 * hk, (x, y, z, g, r) => { if (y < 0.33 && x > -0.45 || x > 0.42) return null; const tail = x < -0.42; return { len: tail ? 0.055 : y > 0.55 || x > 0.2 ? 0.045 : 0.030, w: 0.0034, c: tail && y < 0.31 ? dk : g[1] > 0.5 && r() < 0.28 ? dk : g[1] < -0.2 ? lt : gr, d: tail ? [-0.45, -0.9, 0] : [-1, -0.35, 0], up: 0.4 }; }, 6); }
     else if (k === 'deer') { const gr = rgb('#86694c'), wt = rgb('#e4dac6'); fur = furGeo(m, 1500 * hk, (x, y, z, g) => { if (x < -0.56 && y > 0.74) return { len: 0.040, w: 0.0032, c: wt, d: [-0.5, -1, g[2] * 0.6], up: 0.5 }; if (x > 0.30 && x < 0.56 && y > 0.8 && y < 1.25) return { len: 0.030, w: 0.0032, c: gr, d: [-0.4, -1, 0], up: 0.3 }; return null; }, 7); }
+    else if (k === 'pronghorn') { const gr = rgb('#a98454'), wt = rgb('#e7dcc4'), dk = rgb('#6b4a2e'); fur = furGeo(m, 1150 * hk, (x, y, z, g, r) => { if (y < 0.34) return null; const rump = x < -0.40 && y > 0.72, neck = x > 0.28 && x < 0.58 && y > 0.88; return { len: rump ? 0.032 : neck ? 0.026 : 0.020, w: 0.0027, c: rump || g[1] < -0.25 ? wt : y > 0.95 && r() < 0.25 ? dk : gr, d: [-1, -0.35, 0], up: 0.42 }; }, 9); }
+    else if (k === 'armadillo') { const br = rgb('#8d7f68'), dk = rgb('#5a5145'); fur = furGeo(m, 420 * hk, (x, y, z, g) => { if (y > 0.16 || x > 0.30) return null; return { len: 0.010, w: 0.0012, c: y < 0.06 ? br : dk, d: [-1, -0.5, 0], up: 0.25 }; }, 10); }
     else { const gr = rgb('#8a775b'); fur = furGeo(m, 1300 * hk, (x, y, z, g) => y < 0.07 || x > 0.15 ? null : { len: 0.018, w: 0.0020, c: g[1] < -0.2 ? rgb('#d8ccb6') : gr, d: [-1, -0.3, 0], up: 0.35 }, 8); }
     skinGeo(fur, m); const horn = []; if (k === 'bison') for (const s of [-1, 1]) { const c = new THREE.CatmullRomCurve3([[1.07, 1.10, 0.13], [1.06, 1.13, 0.27], [1.06, 1.24, 0.335], [1.07, 1.36, 0.29]].map(p => new V3(p[0], p[1], p[2] * s))), g = new THREE.TubeGeometry(c, 14, 1, 10, false), p = g.attributes.position; for (let u = 0; u <= 14; u++) { const o = c.getPointAt(u / 14), rr = lerp(0.048, 0.006, Math.pow(u / 14, 1.2)); for (let j = 0; j <= 10; j++) { const v = u * 11 + j; p.setXYZ(v, o.x + (p.getX(v) - o.x) * rr, o.y + (p.getY(v) - o.y) * rr, o.z + (p.getZ(v) - o.z) * rr); } } g.computeVertexNormals(); horn.push(g); }
+    if (k === 'pronghorn') for (const s of [-1, 1]) { // black keratin horns with a single forward prong
+      const grow = (pts, r0, r1, seg) => { const c = new THREE.CatmullRomCurve3(pts.map(p => new V3(p[0], p[1], p[2] * s))), g = new THREE.TubeGeometry(c, seg, 1, 8, false), p = g.attributes.position; for (let u = 0; u <= seg; u++) { const o = c.getPointAt(u / seg), rr = lerp(r0, r1, Math.pow(u / seg, 1.15)); for (let j = 0; j <= 8; j++) { const v = u * 9 + j; p.setXYZ(v, o.x + (p.getX(v) - o.x) * rr, o.y + (p.getY(v) - o.y) * rr, o.z + (p.getZ(v) - o.z) * rr); } } g.computeVertexNormals(); horn.push(g); };
+      grow([[0.628, 1.372, 0.034], [0.646, 1.440, 0.052], [0.655, 1.505, 0.049], [0.632, 1.552, 0.030]], 0.017, 0.0035, 10);
+      grow([[0.648, 1.438, 0.048], [0.692, 1.462, 0.043], [0.706, 1.478, 0.036]], 0.008, 0.002, 5);
+    }
     const eye = mergeAny([-1, 1].map(s => new THREE.SphereGeometry(K.eye[3], 14, 10).translate(K.eye[0], K.eye[1], K.eye[2] * s)));
     WILD.kinds[k] = { M: m, near, far, fur, eyeM, eye, horn: horn.length ? mergeAny(horn) : null, hornM: noisy(new THREE.MeshStandardMaterial({ roughness: 0.4 }), 'float a = fbm3(P, 14.0); diffuseColor.rgb = mix(vec3(0.030, 0.026, 0.024), vec3(0.10, 0.085, 0.07), a); gH = a * 0.002;') };
   }
@@ -136,7 +192,7 @@ function makeAnimal(kind, o = {}) {
   A.ty = A.yaw; clearBlood(A); ANIMALS.push(A); return A;
 }
 const wildBlocked = (x, z) => waterDepth(x, z) > 0.05 || townDist(x, z) < 92 || Math.hypot(x - CABIN.x, z - CABIN.z) < 20 || Math.hypot(x - CORRAL.cx, z - CORRAL.cz) < 19 || Math.hypot(x - RANGE.x, z - RANGE.z) < 14 || normalAt(x, z, 1).y < 0.86;
-const HOME = { deer: (d, w) => 0.35 + 0.65 * w - 0.33 * d, bison: (d, w) => 1 - d - w, coyote: d => 0.4 + 0.6 * d, hare: () => 1 }; // deer keep to the forest, bison to the prairie, coyotes like the desert
+const HOME = { deer: (d, w) => 0.35 + 0.65 * w - 0.33 * d, bison: (d, w) => 1 - d - w, coyote: d => 0.4 + 0.6 * d, hare: () => 1, pronghorn: (d, w) => 0.92 - 0.48 * w - 0.12 * d, armadillo: d => 0.22 + 0.78 * d }; // deer keep to the forest, bison and pronghorn to the open, coyotes and armadillos like the desert
 function wildSpot(d0, d1, hidden, kind) { // somewhere sensible to appear; behind the camera or far off when the player could be looking
   for (let i = 0; i < 60; i++) {
     const a = Math.random() * TAU, d = lerp(d0, d1, Math.random()), x = CW.pos.x + Math.cos(a) * d, z = CW.pos.z + Math.sin(a) * d; if (Math.hypot(x, z) > 700 || wildBlocked(x, z)) continue; if (HOME[kind] && i < 45 && Math.random() > HOME[kind](desertAt(x, z), woodAt(x, z))) continue;
@@ -148,7 +204,9 @@ function revive(A, x, z) { A.pos.set(x, 0, z); A.y = heightAt(x, z); A.hp = A.K.
 function populate() {
   const n = Q.trees > 0.9 ? 1 : 0.7, H = (kind, list) => { const h = { kind, m: list.map(o => makeAnimal(kind, o)), x: 0, z: 0, alarm: 0 }; for (const A of h.m) A.herd = h; HERDS.push(h); return h; };
   H('deer', [{ buck: true, scale: 1.04 }, { scale: 0.92 }, { scale: 0.95 }, { scale: 0.66 }]); if (n === 1) H('deer', [{ scale: 0.93 }, { buck: true, scale: 1.0 }, { scale: 0.90 }]); H('bison', n === 1 ? [{ scale: 1.05 }, { scale: 0.9 }, { scale: 0.92 }, { scale: 0.6 }] : [{ scale: 1.05 }, { scale: 0.9 }]); for (let i = 0; i < 4; i++) H('hare', [{ scale: 0.95 + Math.random() * 0.2 }]); H('coyote', [{ scale: 1 }]); if (n === 1) H('coyote', [{ scale: 0.94 }]);
-  const near = { deer: [48, 80], bison: [95, 140], hare: [22, 60], coyote: [80, 130] }; for (const h of HERDS) if (!h.rare) placeHerd(h, ...near[h.kind], false) || placeHerd(h, 60, 200, false); WILD.ready = true;
+  H('pronghorn', n === 1 ? [{ scale: 1.03 }, { scale: 0.95 }, { scale: 0.90 }] : [{ scale: 1.02 }, { scale: 0.94 }]);
+  for (let i = 0; i < (n === 1 ? 4 : 3); i++) H('armadillo', [{ scale: 0.94 + Math.random() * 0.22 }]);
+  const near = { deer: [48, 80], bison: [95, 140], hare: [22, 60], coyote: [80, 130], pronghorn: [55, 95], armadillo: [20, 46] }; for (const h of HERDS) if (!h.rare) placeHerd(h, ...near[h.kind], false) || placeHerd(h, 60, 200, false); WILD.ready = true;
 }
 
 /* ---------------- what they notice ---------------- */
@@ -226,7 +284,7 @@ function hitAnimal(h, d, dmg = 1, few = false) {
   if (A.kind === 'bison' && A.dist < 48 && Math.random() < 0.65) { A.state = 'charge'; A.t = 9; bisonSound(A.pos, 1.5); } else flee(A, CW.pos, 4);
 }
 function fell(A, d, mine) { // the legs go first, then the body rolls over, carried on by its own speed and the slope
-  if (A.state === 'dead') return; A.state = 'dead'; A.die = 0; A.fall = 0; A.bleed = 0; A.lame = undefined; const f = fwd(A.yaw), n = normalAt(A.pos.x, A.pos.z), side = d.x * -f.z + d.z * f.x + (n.x * -f.z + n.z * f.x) * 1.5; A.side = (Math.abs(side) > 0.05 ? Math.sign(side) : Math.random() < 0.5 ? 1 : -1); A.rollV = 0; A.roll = 0; A.vx = f.x * A.v; A.vz = f.z * A.v; if (mine) { WILD.kills++; GUN.kills = WILD.kills; }
+  if (A.state === 'dead') return; A.state = 'dead'; A.die = 0; A.fall = 0; A.bleed = 0; A.lame = undefined; const f = fwd(A.yaw), n = normalAt(A.pos.x, A.pos.z), side = d.x * -f.z + d.z * f.x + (n.x * -f.z + n.z * f.x) * 1.5; A.side = (Math.abs(side) > 0.05 ? Math.sign(side) : Math.random() < 0.5 ? 1 : -1); A.rollV = 0; A.roll = 0; A.vx = f.x * A.v; A.vz = f.z * A.v; if (mine) { WILD.kills++; GUN.kills = WILD.kills; questKill(A.kind); }
 }
 function poseDead(A, dt) {
   if (A.kind === 'foot') return poseFootDead(A, dt);
@@ -277,7 +335,7 @@ function updateAnimals(dt, t) {
   for (const A of ANIMALS) {
     if (!A.group.visible) continue; if (A.carried) { poseCarried(A, dt, t); continue; } if (A.kind === 'bison' && A.state === 'graze' && (A.low2 = (A.low2 ?? 4 + Math.random() * 20) - dt) < 0) { A.low2 = 14 + Math.random() * 30; if (A.dist < 90) bisonSound(A.pos, 0.6); } bleed(A, dt); const d = A.dist = Math.hypot(A.pos.x - c.x, A.pos.z - c.z), back = (A.pos.x - c.x) * cf.x + (A.pos.z - c.z) * cf.z < -4 && d > 12; if (A.state !== 'dead') { think(A, dt, t); if (A.state !== 'dead') moveAnimal(A, dt); }
     A.lag = (A.lag || 0) + dt; if (back && d > 30 || d > 90 && A.lag < 0.03) { if (A.state !== 'dead' || A.die > 3) { A.group.position.set(A.pos.x, A.y, A.pos.z); if (!back) A.group.rotation.y = A.yaw; continue; } } // nobody is looking closely
-    const h = Math.min(A.lag, 0.06); A.lag = 0; const far = d > 34 + A.S.chest[1] * 14; if (far !== A.far) { A.far = far; A.mesh.geometry = far ? WILD.kinds[A.kind].far : WILD.kinds[A.kind].near; A.mesh.castShadow = d < 110; } A.fur.visible = d < 40 + A.S.chest[1] * 35;
+    const h = Math.min(A.lag, 0.06); A.lag = 0; const far = d > (34 + A.S.chest[1] * 14) * (Q.animFar ?? 1); if (far !== A.far) { A.far = far; A.mesh.geometry = far ? WILD.kinds[A.kind].far : WILD.kinds[A.kind].near; A.mesh.castShadow = d < 110; } A.fur.visible = d < (40 + A.S.chest[1] * 35) * (Q.furFar ?? 1);
     if (A.state === 'dead') { if (A.die < 4 || A.die < 8 && d < 60) poseDead(A, h); else A.die += h; } else poseAnimal(A, h, t);
   }
   updateBirds(dt, t);
@@ -297,7 +355,7 @@ function makeBirds() {
 }
 function landFlock(F, x, z) { F.x = x; F.z = z; F.m.forEach((b, i) => { const a = i * 2.4, d = 0.5 + Math.sqrt(i) * 0.7; b.p.set(x + Math.cos(a) * d, 0, z + Math.sin(a) * d); b.p.y = heightAt(b.p.x, b.p.z) + 0.115; b.v.set(0, 0, 0); b.st = 'ground'; b.t = Math.random() * 3; b.g.visible = true; }); }
 function flush(F, from) { if (F.up) return; F.up = true; flutterSound(F.m[0].p); const a0 = Math.atan2(F.z - from.z, F.x - from.x); F.m.forEach(b => { if (b.st !== 'ground') return; b.st = 'wait'; b.t = Math.random() * 0.35; const a = a0 + rnd(0.75), s = 8 + Math.random() * 4; b.dir = [Math.cos(a) * s, 4.2 + Math.random() * 2.2, Math.sin(a) * s]; }); }
-function dropBird(b, d) { b.st = 'fall'; b.v.x += d.x * 3; b.v.z += d.z * 3; b.sp = rnd(9); bloodSpray(b.p, d, 0.5); WILD.kills++; GUN.kills = WILD.kills; for (let i = 0; i < 9; i++) puff(b.p.x, b.p.y, b.p.z, rnd(0.9), rnd(0.8), rnd(0.9), { T: 1.6, s0: 0.03, s1: 0.06, c: [0.42, 0.37, 0.31], a: 0.8, drag: 3, g: 0.4 }); if (b.flock) flush(b.flock, CW.pos); }
+function dropBird(b, d) { b.st = 'fall'; b.v.x += d.x * 3; b.v.z += d.z * 3; b.sp = rnd(9); bloodSpray(b.p, d, 0.5); WILD.kills++; GUN.kills = WILD.kills; questKill('quail'); for (let i = 0; i < 9; i++) puff(b.p.x, b.p.y, b.p.z, rnd(0.9), rnd(0.8), rnd(0.9), { T: 1.6, s0: 0.03, s1: 0.06, c: [0.42, 0.37, 0.31], a: 0.8, drag: 3, g: 0.4 }); if (b.flock) flush(b.flock, CW.pos); }
 function updateBirds(dt, t) {
   const seen = new Set();
   for (const b of BIRDS) {

@@ -74,7 +74,7 @@ const desertAt = (x, z) => landRead(LAND.des || (buildLand(), LAND.des), x, z), 
 /* What the far view needs, worked out once: slope, hollows, the long shadows of hills and trees, biomes */
 const LANDTEX = { uA: { value: null }, uB: { value: null }, inv: 1 / (LAND.N * LAND.C) };
 function bakeLandTextures() {
-  const { C, N, O } = LAND, M = Q.grass > 0.5 ? 968 : 484, st = N * C / M, H = new Float32Array(M * M), A = new Uint8Array(M * M * 4), B = new Uint8Array(N * N * 4);
+  const { C, N, O } = LAND, M = Q.grass > 0.3 ? 968 : 484, st = N * C / M, H = new Float32Array(M * M), A = new Uint8Array(M * M * 4), B = new Uint8Array(N * N * 4);
   for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) H[j * M + i] = heightAt(O + (i + 0.5) * st, O + (j + 0.5) * st);
   const at = (i, j) => H[clamp(j, 0, M - 1) * M + clamp(i, 0, M - 1)], K = Math.round(9 / st), K2 = Math.round(26 / st);
   for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {

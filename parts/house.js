@@ -74,6 +74,7 @@ function breakPane(p, d) {
 }
 function updateHouse(dt, t) {
   const c = camera.position, d = Math.hypot(c.x - CABIN.x, c.z - CABIN.z), room = roomAt(c.x, c.z, c.y), ins = inHouse(c.x, c.z, 0) && c.y < HOUSE.cy + 3.6 ? 1 : room ? (room.kind === 'stable' ? 0.35 : 0.8) : 0; HOUSE.inside += (ins - HOUSE.inside) * damp(2.2, dt);
+  if (HOUSE.g && HOUSE.proxy) { const near = d < (Q.houseLod ?? 135); if (near !== HOUSE.lod) { HOUSE.lod = near; HOUSE.g.visible = near; HOUSE.proxy.visible = !near; } }
   renderer.toneMappingExposure = EXPOSURE * lerp(1, 1.9, HOUSE.inside);                                     // the eye opens up indoors
   HOUSE.fire = 0.82 + 0.16 * Math.sin(t * 9.1 + Math.sin(t * 5.3) * 2) * Math.sin(t * 3.7) + 0.10 * wob(t * 6, 4); scene.fog.color.setRGB(clamp(Math.abs(HOUSE.door.a) / 1.3, 0, 1), HOUSE.fire, 0.95 + 0.05 * wob(t * 4, 2));
   for (const p of HOUSE.panes) if (!p.ok && (p.back -= dt) < 0 && d > 14) { p.ok = true; p.mesh.visible = true; }
@@ -145,9 +146,15 @@ function bucket() {
 }
 
 function buildCabin(mesh, log, fence) {
-  const r = mulberry32(3), m4 = new THREE.Matrix4(), q = new Q4(), pv = new V3(), sv = new V3(), cab = new THREE.Group(), W = HOUSE.W, D = HOUSE.D, R = 0.145, nL = 11, st = R * 1.82, cy = HOUSE.cy; cab.position.set(CABIN.x, cy, CABIN.z); cab.rotation.y = CABIN.yaw; scene.add(cab); cab.updateMatrixWorld(true);
+  const r = mulberry32(3), m4 = new THREE.Matrix4(), q = new Q4(), pv = new V3(), sv = new V3(), cab = new THREE.Group(), W = HOUSE.W, D = HOUSE.D, R = 0.145, nL = 11, st = R * 1.82, cy = HOUSE.cy; cab.position.set(CABIN.x, cy, CABIN.z); cab.rotation.y = CABIN.yaw; scene.add(cab); cab.updateMatrixWorld(true); HOUSE.g = cab;
   const lm = woodM('#6b5440'), trim = woodM('#5d4935', 'P.yxz'), trimH = woodM('#5d4935', 'P.zyx'), trimX = woodM('#5d4935'), shake = woodM('#4b4036', 'P.zyx', 0.8), rock = rockMaterial(), chink = noisy(new THREE.MeshStandardMaterial({ roughness: 1 }), 'float a = fbm3(P, 9.0), b = nz(P, 90.0); diffuseColor.rgb = vec3(0.36, 0.30, 0.225) * mix(0.6, 1.15, a) * mix(0.85, 1.1, b); gH = a * 0.006 + b * 0.001;');
   const K = kit(), top = nL * st, wallT = top + 0.05, HW = W / 2, HD = D / 2;
+  { // far proxy: the same log walls, roof pitch and chimney as a handful of boxes
+    const pg = new THREE.Group(), ph = Math.tan(0.62) * (D / 2 + 0.55), rb = wallT - 0.18; pg.position.set(CABIN.x, cy, CABIN.z); pg.rotation.y = CABIN.yaw; pg.visible = false; scene.add(pg); HOUSE.proxy = pg;
+    const pb = new THREE.Mesh(new THREE.BoxGeometry(W + 0.36, wallT, D + 0.36), lm); pb.position.set(0, wallT / 2 - 0.08, 0); pg.add(pb);
+    pg.add(new THREE.Mesh(gableGeo(-HW - 0.65, HW + 0.65, -HD - 0.55, HD + 0.55, rb, ph), shake));
+    const pc = new THREE.Mesh(new THREE.BoxGeometry(0.68, 4.7, 0.8), lm); pc.position.set(-HW - 0.45, 2.05, 0); pg.add(pc);
+  }
 
   /* walls: rows of logs broken by the door and the windows, clay between them */
   const WX = [{ c: -1.38, w: 0.80 }, { c: 1.38, w: 0.80 }], wx0 = 1.19, wx1 = 1.95, WZ = { '-1': { c: 0.35, w: 0.90 }, '1': { c: 1.25, w: 0.80 } }, wz0 = 1.057, wz1 = 1.822, L = [], lg = log(R, R * 0.97, 1, 14); lg.rotateZ(Math.PI / 2);

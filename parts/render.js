@@ -61,7 +61,7 @@ vec3 skyBase(vec3 d){
 }
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ antialias: Q.aa !== false, powerPreference: 'high-performance' });
 } catch (e) {
   fail('Ta strona potrzebuje WebGL 2. Użyj aktualnego Chrome, Edge, Firefoksa lub Safari z włączonym przyspieszeniem sprzętowym.');
   throw e;
@@ -75,7 +75,7 @@ renderer.toneMapping = Q.post ? THREE.AgXToneMapping : THREE.ACESFilmicToneMappi
 for (const k in THREE.ShaderLib) { const S = THREE.ShaderLib[k], f = S.fragmentShader; if (f.includes('#include <tonemapping_fragment>') && f.includes('#include <fog_fragment>')) S.fragmentShader = f.replace('#include <fog_fragment>', '').replace('#include <tonemapping_fragment>', '#include <fog_fragment>\n#include <tonemapping_fragment>'); }
 renderer.toneMappingExposure = EXPOSURE;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = Q.softShadow === false ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 7000);
@@ -84,7 +84,7 @@ const FXU = { uTime: { value: 0 } };
    Two are baked and hold everything that stands still: sunNear round the player, sunFar for the land; they are drawn again only after
    he has gone some way (updateSun). LIVE lists the roots of everything that moves. */
 const sun = new THREE.DirectionalLight(0xffc88a, 5.0), [sunWide, sunNear, sunFar] = [0, 1, 2].map(() => new THREE.DirectionalLight(0xffc88a, 0.0001));
-const SH_EXT = 9, SH_WIDE = 75, SH_NEAR = Q.shadow < 4096 ? 21 : 26, SH_FAR = 150;
+const SH_EXT = 9, SH_WIDE = Q.shadow < 2048 ? 62 : 75, SH_NEAR = Q.shadow < 2048 ? 17 : Q.shadow < 4096 ? 21 : 26, SH_FAR = Q.shadow < 2048 ? 125 : 150;
 const LIVE = new THREE.Object3D(), LIVE_FROM = []; LIVE.matrixAutoUpdate = false; // LIVE_FROM: functions that hand over moving roots, filled below in game.js
 function splitShadows() { // the live maps are drawn from LIVE alone, the baked ones from the scene without it
   const sm = renderer.shadowMap, draw = sm.render.bind(sm), all = [], off = [], close = [], wide = [], l1 = [sun], l2 = [sunWide], still = [sunNear, sunFar];

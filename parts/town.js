@@ -156,22 +156,51 @@ function townProps() { // [model, street position, side distance, turn relative 
   fence(8.9, -8.0, 11.8, -8.0); fence(15.2, -8.0, 18.4, -8.0); fence(18.4, -8.0, 18.4, -19); fence(29.6, 8.8, 33.4, 8.8); fence(36.6, 8.8, 40.6, 8.8); fence(29.6, 8.8, 29.6, 20); fence(40.6, 8.8, 40.6, 20); fence(-38.6, -9.4, -34.8, -9.4); fence(-31.2, -9.4, -27.6, -9.4); fence(-38.6, -9.4, -38.6, -21); fence(-48.6, 8.4, -45.4, 8.4); fence(-41.6, 8.4, -38.4, 8.4); fence(-38.4, 8.4, -38.4, 18);
   return L;
 }
+/* LOD: far away each building is a cheap box and a gable roof in its average colour */
+function gableGeo(x0, x1, z0, z1, base, h) {
+  const P = [], tri = (a, b, c) => P.push(...a, ...b, ...c), quad = (a, b, c, d) => { tri(a, b, c); tri(a, c, d); }, w = x1 - x0, d = z1 - z0;
+  const A = [x0, base, z0], B = [x1, base, z0], C = [x1, base, z1], D = [x0, base, z1];
+  if (w >= d) {
+    const zc = (z0 + z1) / 2, R0 = [x0, base + h, zc], R1 = [x1, base + h, zc];
+    quad(A, B, R1, R0); quad(D, C, R1, R0); tri(A, D, R0); tri(C, B, R1);
+  } else {
+    const xc = (x0 + x1) / 2, R0 = [xc, base + h, z0], R1 = [xc, base + h, z1];
+    quad(A, D, R1, R0); quad(C, B, R0, R1); tri(B, A, R0); tri(D, C, R1);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g;
+}
+function townLodProxy(B) {
+  const b = B.M.bb, x0 = b[0], y0 = b[1], z0 = b[2], x1 = b[3], y1 = b[4], z1 = b[5], w = x1 - x0, dp = z1 - z0, H = y1 - y0;
+  if (!(w > 0.3 && dp > 0.3 && H > 0.3)) return null;
+  const at = B.mesh.geometry.attributes.aC, a = at && at.array; let r = 0, g = 0, bc = 0, n = 0;
+  if (a) { const step = Math.max(4, Math.floor(a.length / 4 / 1500)); for (let i = 0; i < a.length; i += step * 4) { r += a[i]; g += a[i + 1]; bc += a[i + 2]; n++; } }
+  if (!n) { r = g = bc = 150; n = 1; }
+  const col = new THREE.Color().setRGB(Math.pow(r / n / 255, 2.2), Math.pow(g / n / 255, 2.2), Math.pow(bc / n / 255, 2.2));
+  const wall = new THREE.MeshStandardMaterial({ color: col, roughness: 0.92, metalness: 0, side: THREE.DoubleSide }), roof = new THREE.MeshStandardMaterial({ color: col.clone().multiplyScalar(0.36), roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
+  const grp = new THREE.Group(), eave = y0 + H * 0.68, body = new THREE.Mesh(new THREE.BoxGeometry(w, eave - y0, dp), wall); body.position.set((x0 + x1) / 2, (y0 + eave) / 2, (z0 + z1) / 2); grp.add(body);
+  grp.add(new THREE.Mesh(gableGeo(x0 - 0.12, x1 + 0.12, z0 - 0.12, z1 + 0.12, eave, Math.max(0.6, y1 - eave + 0.12)), roof));
+  return grp;
+}
 async function buildTown() {
-  if (!TOWN.list.length) return; const mats = townMaterials(), up = new V3(0, 1, 0), G = new THREE.Group(); TOWN.group = G; scene.add(G);
+  if (!TOWN.list.length) return; const mats = townMaterials(), up = new V3(0, 1, 0), G = new THREE.Group(); TOWN.group = G; TOWN.props = []; scene.add(G);
   for (const B of TOWN.list) {
     const g = new THREE.Group(), geo = B.paint ? paintedGeo(B.M.geo, B.paint) : B.M.geo, m = B.mesh = new THREE.Mesh(geo, B.meta.glass ? mats : mats[0]); if (geo === B.M.geo && TOWN.list.some(o => o !== B && o.M === B.M)) { m.geometry = geo.clone(); } // windows break one house at a time
     m.castShadow = m.receiveShadow = true; g.add(m); g.position.set(B.x, B.cy, B.z); g.rotation.y = B.yaw; G.add(g); B.g = g;
+    const pr = townLodProxy(B); if (pr) { pr.position.set(B.x, B.cy, B.z); pr.rotation.y = B.yaw; pr.visible = false; G.add(pr); B.proxy = pr; }
     for (const s of B.meta.signs) { const t = signText(s.t, s.w, s.h, s.c); t.position.set(...s.p); t.rotation.y = { 'x+': Math.PI / 2, 'x-': -Math.PI / 2, 'z+': 0, 'z-': Math.PI }[s.side]; g.add(t); }
     for (const [id, x, y, z, ry, rx] of B.meta.guns) { const a = id === 'colt' ? makeRevolver() : MAKE[id](); a.position.set(x, y, z); a.rotation.set(rx, ry, 0, 'YXZ'); a.traverse(o => { o.castShadow = false; }); g.add(a); (B.guns = B.guns || []).push(a); }
     if (B.kind === 'bar') for (const s of [1, -1]) { const w = new THREE.Mesh(TOWN.models.wahadlo.geo, mats[0]), p = new THREE.Group(); w.castShadow = w.receiveShadow = true; p.add(w); p.position.set(B.meta.spots.hinge[0], 0, s * B.meta.spots.hinge[1]); p.rotation.y = s < 0 ? Math.PI : 0; g.add(p); TOWN.wings.push({ B, g: p, s, a: 0, w: 0 }); }
     await nextFrame();
   }
   const by = new Map(); for (const p of townProps()) { if (!TOWN.models[p.m]) continue; if (!by.has(p.m)) by.set(p.m, []); by.get(p.m).push(p); }
-  for (const [m, l] of by) { const M = TOWN.models[m], im = new THREE.InstancedMesh(M.geo, M.meta.glass ? mats : mats[0], l.length); l.forEach((p, i) => im.setMatrixAt(i, _mx.compose(_v1.set(p.x, heightAt(p.x, p.z) + p.y, p.z), _q1.setFromAxisAngle(up, p.yaw), _v2.set(1, 1, 1)))); im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); G.add(im); }
+  for (const [m, l] of by) { const M = TOWN.models[m], im = new THREE.InstancedMesh(M.geo, M.meta.glass ? mats : mats[0], l.length); l.forEach((p, i) => im.setMatrixAt(i, _mx.compose(_v1.set(p.x, heightAt(p.x, p.z) + p.y, p.z), _q1.setFromAxisAngle(up, p.yaw), _v2.set(1, 1, 1)))); im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); G.add(im); TOWN.props.push(im); }
   const entry = (s, d) => { const q = street(s, d); return [q.x, q.z]; }; signpost(...entry(-58, 3.4), [['SUCHY POTOK', TOWN.x, TOWN.z], ['CHATA', CABIN.x, CABIN.z]]);
 }
 function updateTown(dt, t) {
-  const c = camera.position, d = townDist(c.x, c.z); if (!TOWN.group) return; TOWN.group.visible = d < 1100; TOWN.near = townDist(CW.pos.x, CW.pos.z) < 85; if (d > 160) return; TOWN.glow.value = 0.94 + 0.06 * wob(t * 5, 3);
+  const c = camera.position, d = townDist(c.x, c.z); if (!TOWN.group) return; TOWN.group.visible = d < 1100; TOWN.near = townDist(CW.pos.x, CW.pos.z) < 85;
+  { const lod = Q.townLod ?? 185, showProps = d < lod * 1.35; if (showProps !== TOWN.pv) { TOWN.pv = showProps; for (const im of TOWN.props) im.visible = showProps; }
+    for (const B of TOWN.list) { const near = Math.hypot(c.x - B.x, c.z - B.z) < lod; if (near !== B.lod) { B.lod = near; B.g.visible = near; if (B.proxy) B.proxy.visible = !near; } } }
+  if (d > 160) return; TOWN.glow.value = 0.94 + 0.06 * wob(t * 5, 3);
   for (const B of TOWN.list) { for (const p of B.panes) if (!p.ok && (p.back -= dt) < 0 && Math.hypot(c.x - B.x, c.z - B.z) > 30) { p.ok = true; const P = B.mesh.geometry.attributes.position; P.array.set(p.save, p.b[6] * 3); P.needsUpdate = true; } if (B.guns) { const v = Math.hypot(c.x - B.x, c.z - B.z) < 32; if (v !== B.gv) { B.gv = v; for (const g of B.guns) g.visible = v; } } }
   for (const W of TOWN.wings) { // swinging doors: pushed by whoever walks through, they swing back and forth afterwards
     const B = W.B; let want = 0; for (const p of doorUsers(B)) { const l = toLot(B, p.x, p.z), dx = l.x - B.meta.spots.hinge[0]; if (Math.abs(l.z) > 0.95 || Math.abs(dx) > 0.85) { if (p.side !== undefined && Math.abs(dx) > 0.85) p.side = undefined; continue; } if (p.side === undefined) p.side = Math.sign(dx) || 1; want = p.side * 1.45 * smoothstep(0.85, 0.30, p.side * dx > 0 ? Math.abs(dx) : Math.abs(dx) * 0.8); }
