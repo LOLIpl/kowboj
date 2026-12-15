@@ -9,7 +9,7 @@ const packGame = g => g && { kind: g.kind, name: g.name, price: g.price, style: 
 function snapGame() {
   const ride = CW.mode === 'ride' || CW.mode === 'mount' && !CW.mv?.go; PURSE.kills = GUN.kills;
   return {
-    v: 1, when: Date.now(), where: whereAmI(), t: Math.round(SAVE.t), score: GUN.score, purse: JSON.parse(JSON.stringify(PURSE)), hat: COW.hatId, rounds: Object.fromEntries(Object.entries(GUN.arms).map(([k, a]) => [k, [...a.rounds]])),
+    v: 1, when: Date.now(), where: whereAmI(), t: Math.round(SAVE.t), score: GUN.score, purse: JSON.parse(JSON.stringify(PURSE)), hat: COW.hatId, cloth: Object.fromEntries(CLOTH_PARTS.map(p => [p, clothWorn(p)])), rounds: Object.fromEntries(Object.entries(GUN.arms).map(([k, a]) => [k, [...a.rounds]])),
     cow: { x: r2(CW.pos.x), z: r2(CW.pos.z), y: r2(CW.y), yaw: r2(CW.yaw), hp: CW.hp, stam: CW.stam, ride }, horse: { x: r2(HS.pos.x), z: r2(HS.pos.z), yaw: r2(HS.yaw), hp: HS.hp, stam: HS.stam, lame: HS.lame }, cam: [r2(CAM.yaw), r2(CAM.pitch), r2(CAM.zoom)],
     cart: { x: r2(CART.x), z: r2(CART.z), yaw: r2(CART.yaw), on: CART.hitched && !CART.roll }, wp: MAP.wp && { x: MAP.wp.x, z: MAP.wp.z }, pep: VIT.pep,
     carry: packGame(GAME.carry), bag: BAG.list.map(packGame), cargo: BAG.cargo.map(packGame), load: CART.cargo.map(packGame), rolls: BAG.rolls.map(g => ({ ...packGame(g), x: r2(g.mesh.position.x), z: r2(g.mesh.position.z), yaw: g.mesh.rotation.y })), quests: questSave(),
@@ -32,9 +32,10 @@ function applyGame(s) {
   for (const g of [GAME.carry, ...BAG.cargo, ...CART.cargo, ...BAG.rolls]) if (g) { if (g.A) { g.A.carried = null; g.A.gone = true; g.A.group.visible = false; } g.mesh?.removeFromParent(); }
   GAME.carry = null; BAG.list = []; BAG.cargo = []; BAG.rolls = []; CART.cargo = []; BAG.skin = null; CW.vault = null; CW.mv = null; CW.hand.on = 0; INPUT.aim = INPUT.fire = INPUT.use = INPUT.jump = false; GUN.reload = null; holsterNow(); GUN.id = 'colt'; COW.gun = COW.guns.colt;
   VIT.ko = VIT.tipsy = 0; VIT.moved = false; VIT.cow = VIT.horse = 99; VIT.pep = num(s.pep, 0, 0, 180); $('fade').style.opacity = 0;
-  // money, guns, hat
+  // money, guns, hat, clothes
   for (const k in PURSE) delete PURSE[k]; Object.assign(PURSE, cleanPurse(s.purse)); GUN.kills = WILD.kills = PURSE.kills = num(PURSE.kills, 0, 0); GUN.score = num(s.score, 0, 0); for (const id in ARMS) { const r = s.rounds?.[id]; if (GUN.arms[id] || r) GUN.arms[id] = { rounds: Array.isArray(r) && r.length === ARMS[id].cap ? r.map(v => +v || 0) : Array(ARMS[id].cap).fill(1) }; } if (PURSE.long) longGun(PURSE.long); placeGuns(); savePurse();
-  if (s.hat && Object.hasOwn(HATS, s.hat)) { SET.hat = s.hat; saveSet(); wearHat(s.hat); }
+  if (s.hat && Object.hasOwn(HATS, s.hat) && hatOwned(s.hat)) { SET.hat = s.hat; saveSet(); wearHat(s.hat); } else { SET.hat = 'kowbojski'; saveSet(); wearHat('kowbojski'); }
+  SET.cloth = {}; if (s.cloth && typeof s.cloth === 'object') for (const p of CLOTH_PARTS) { const id = s.cloth[p]; if (Object.hasOwn(OUTFIT[p], id) && clothOwned(p, id)) SET.cloth[p] = id; } saveSet(); applyCloth();
   // the horse, the cart behind it, the man
   HS.pos.set(num(H.x, -12.5, -900, 900), 0, num(H.z, -6.5, -900, 900)); HS.yaw = num(H.yaw, 0.25); HS.y = null; HS.vel.set(0, 0, 0); HS.speed = HS.vy = HS.spook = HS.gear = HS.hold = HS.rev = HS.refuse = 0; HS.grounded = true; HS.hp = num(H.hp, 1, 0.05, 1); HS.stam = num(H.stam, 1, 0, 1); HS.lame = !!H.lame; HS.tired = false;
   if (CART.on) { CART.hitched = false; CART.roll = null; CART.v = 0; const c = s.cart; if (c) { CART.x = num(c.x, CART.home.x, -900, 900); CART.z = num(c.z, CART.home.z, -900, 900); CART.yaw = num(c.yaw, 0); CART.hitched = !!c.on; } else { CART.x = CART.home.x; CART.z = CART.home.z; CART.yaw = CART.home.yaw; } CART.tack.visible = CART.hitched; }

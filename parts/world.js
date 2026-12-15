@@ -144,10 +144,19 @@ async function buildTerrain() {
   }
   buildHorizon();
 }
-function updateFarLand() { for (const m of FAR.list) { const c = m.geometry.boundingSphere.center, dx = c.x - VIEW.x, dz = c.z - VIEW.z, d2 = dx * dx + dz * dz, d = Math.sqrt(d2) / (inView(dx, dz, d2, VIEW.c) ? VIEW.zoom : 1); m.geometry.index = FAR.idx[d < 330 ? 0 : d < 680 ? 1 : 2]; } }
+function updateFarLand() {
+  const F = Q.fogFar || 4000, near = F * 0.55, far = F * 1.1;   // tiles beyond the fog wall are not drawn; detail follows how much of the view is left
+  for (const m of FAR.list) {
+    const bs = m.geometry.boundingSphere, c = bs.center, dx = c.x - VIEW.x, dz = c.z - VIEW.z, d2 = dx * dx + dz * dz, d = Math.sqrt(d2);
+    m.visible = d - bs.radius - 12 < F; if (!m.visible) continue;
+    const dl = d / (inView(dx, dz, d2, VIEW.c) ? VIEW.zoom : 1);
+    m.geometry.index = FAR.idx[dl < near ? 0 : dl < far ? 1 : 2];
+  }
+}
 /* the plain beyond the map, the Rockies behind the forest, a blue range everywhere else */
 const WOOD_DIR = Math.atan2(-0.785, -0.62);
 function buildHorizon() {
+  if ((Q.fogFar || 4000) < 900) return;   // the fog hides everything past the far ring, so there is nothing to build
   const turn = a => { let d = Math.abs(a - WOOD_DIR) % TAU; return d > Math.PI ? TAU - d : d; };
   { const g = new THREE.RingGeometry(900, 5600, 96, 3), p = g.attributes.position, c = new Float32Array(p.count * 3), cc = new THREE.Color(); g.rotateX(-Math.PI / 2); for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), t = turn(a); cc.set('#8f7a4c').lerp(_gcv.set('#9c6443'), smoothstep(1.9, 2.5, t)).lerp(_gcv.set('#3d4a2c'), smoothstep(1.25, 0.8, t)); c.set([cc.r, cc.g, cc.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); const ring = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })); ring.position.y = -7; scene.add(ring); }
   const P = [], I = [], M = 360; for (let i = 0; i <= M; i++) { const a = i / M * TAU, h = 90 + 520 * Math.pow(fbmJS(Math.cos(a) * 3.2 + 9, 1, Math.sin(a) * 3.2, 5), 1.7) + 60 * vnoise(a * 60, 0, 3); for (const [R, y] of [[4700, -40], [4950, h * 0.45], [5200, h]]) P.push(Math.cos(a) * R, y, Math.sin(a) * R); if (i < M) for (let k2 = 0; k2 < 2; k2++) { const q = i * 3 + k2; I.push(q, q + 1, q + 3, q + 1, q + 4, q + 3); } }
@@ -175,7 +184,7 @@ const TUFT = { size: 32, R: 3, pool: [], key: '', queue: [], per: 0 };
 const SH_SMALL = Q.shadow >= 2048; // on low the shadows stay simple: grass is out of them and only big things (trees, rocks, buildings) throw any
 const WIND_GLSL = 'vec2 windAt(vec2 p, float t){ float g = sin(p.x * 0.11 + p.y * 0.07 - t * 0.9) * 0.5 + 0.5; return vec2(1.0, 0.45) * (0.25 + 0.75 * g * g) * (0.65 + 0.35 * sin(t * 2.3 + p.x * 1.9 + p.y * 1.3)); }\n';
 function bladeMaterial(kind, tex) {
-  const near = kind === 'near', mid = kind === 'mid';
+  const near = kind === 'near', mid = kind === 'mid', far = kind === 'far';
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0, side: THREE.DoubleSide, map: near ? null : tex, alphaTest: near ? 0 : 0.36, alphaToCoverage: !near });
   m.onBeforeCompile = sh => {
     sh.uniforms.uTime = FXU.uTime; sh.uniforms.uCenter = GRASS.uCenter; sh.uniforms.uPush = GRASS.uPush; sh.uniforms.uZoom = GRASS.uZoom;
@@ -186,14 +195,24 @@ function bladeMaterial(kind, tex) {
 vFar = vec4(instanceMatrix[0][3] - 2.0 * sd, instanceMatrix[1][3], instanceMatrix[2][3], ${near ? '0.04' : mid ? '0.10 + 0.36 * smoothstep(2.0, 26.0, dc)' : '0.46 + 0.46 * smoothstep(20.0, 70.0, dz)'}); // ground colour under the plant, and how much of it shows
 float ord = fract(instanceMatrix[3][3]);
 ${near ? `if (sd > 0.5) { float top = smoothstep(0.80, 0.86, position.y); transformed.x *= mix(0.5, 3.4, top * step(position.y, 0.87)); vSeed = smoothstep(0.62, 0.84, position.y); }
-transformed *= 1.0 - smoothstep(0.55, 1.45, dc);` : mid ? `{ float wk = clamp(dc / 9.0, 1.0, 2.6); transformed.xz *= mix(1.0, wk, 0.75); transformed *= clamp((1.3 / wk - ord) * 6.0, 0.0, 1.0); } // fewer but wider clumps further out
-transformed *= mix(0.45, 1.0, smoothstep(0.35, 1.3, dc)) * (1.0 - smoothstep(25.0, 33.0, dc));` : `{ float fk = smoothstep(24.0, 70.0, dz); transformed.xz *= 1.25 + 1.1 * fk; transformed.y *= 1.0 - 0.38 * fk; } // far tufts spread out and join into a carpet
-transformed *= smoothstep(19.0, 30.0, dc) * (1.0 - smoothstep(88.0, 108.0, dz));`}
+transformed *= 1.0 - smoothstep(0.55, 1.45, dc);
 vec4 mvPosition = instanceMatrix * vec4(transformed, 1.0); mvPosition.w = 1.0; float hg = max(mvPosition.y - ip.y, 0.0); vec2 w = windAt(ip.xz, uTime) * hg * hg * 0.85;
-${kind !== 'far' ? 'if (dc < 16.0) for (int i = 0; i < 12; i++) { vec4 c = uPush[i]; vec2 dd = ip.xz - c.xy; float l = length(dd); if (l < c.z) w += dd / max(l, 0.05) * (1.0 - smoothstep(c.z * 0.25, c.z, l)) * hg * c.w; }' : ''}
-mvPosition.xz += w; mvPosition.y -= dot(w, w) * 0.6; mvPosition = modelViewMatrix * mvPosition; gl_Position = projectionMatrix * mvPosition;`)
+if (dc < 16.0) for (int i = 0; i < 12; i++) { vec4 c = uPush[i]; vec2 dd = ip.xz - c.xy; float l = length(dd); if (l < c.z) w += dd / max(l, 0.05) * (1.0 - smoothstep(c.z * 0.25, c.z, l)) * hg * c.w; }
+mvPosition.xz += w; mvPosition.y -= dot(w, w) * 0.6; mvPosition = modelViewMatrix * mvPosition; gl_Position = projectionMatrix * mvPosition;` : mid ? `{ float wk = clamp(dc / 9.0, 1.0, 2.6); transformed.xz *= mix(1.0, wk, 0.75); transformed *= clamp((1.3 / wk - ord) * 6.0, 0.0, 1.0); } // fewer but wider clumps further out
+transformed *= mix(0.45, 1.0, smoothstep(0.35, 1.3, dc)) * (1.0 - smoothstep(25.0, 33.0, dc));
+vec4 mvPosition = instanceMatrix * vec4(transformed, 1.0); mvPosition.w = 1.0; float hg = max(mvPosition.y - ip.y, 0.0); vec2 w = windAt(ip.xz, uTime) * hg * hg * 0.85;
+if (dc < 16.0) for (int i = 0; i < 12; i++) { vec4 c = uPush[i]; vec2 dd = ip.xz - c.xy; float l = length(dd); if (l < c.z) w += dd / max(l, 0.05) * (1.0 - smoothstep(c.z * 0.25, c.z, l)) * hg * c.w; }
+mvPosition.xz += w; mvPosition.y -= dot(w, w) * 0.6; mvPosition = modelViewMatrix * mvPosition; gl_Position = projectionMatrix * mvPosition;` : `// far cards: one camera-facing billboard (4 vertices instead of 12), thinned with distance through the dealt order
+float fk = smoothstep(24.0, 70.0, dz), fade = smoothstep(19.0, 30.0, dc) * (1.0 - smoothstep(88.0, 108.0, dz));
+float keep = 1.0 - smoothstep(34.0, 100.0, dz) * 0.62, vis = clamp((keep - ord) * 9.0, 0.0, 1.0);
+float fw = length(instanceMatrix[0].xyz) * (1.25 + 1.1 * fk) * fade * vis, fh = instanceMatrix[1][1] * (1.0 - 0.38 * fk) * fade * vis;
+vec2 tc = cameraPosition.xz - ip.xz; float tl = length(tc); tc = tl > 1e-4 ? tc / tl : vec2(1.0, 0.0);
+vec3 bWorld = ip + vec3(-tc.y, 0.0, tc.x) * (position.x * fw) + vec3(0.0, position.y * fh, 0.0);
+float hg = position.y * fh; vec2 w = windAt(ip.xz, uTime) * hg * hg * 0.85;
+bWorld.xz += w; bWorld.y -= dot(w, w) * 0.6;
+vec4 mvPosition = viewMatrix * vec4(bWorld, 1.0); gl_Position = projectionMatrix * mvPosition;`}`)
       .replace('#include <uv_vertex>', near ? '#include <uv_vertex>' : '#include <uv_vertex>\n{ float od = fract(instanceMatrix[3][3]), dq = distance(instanceMatrix[3].xz, uCenter), row = ' + (mid ? 'step(3.0 + 3.5 * od, dq) + step(11.0 + 9.0 * od, dq)' : '2.0') + '; vMapUv = vec2(vMapUv.x * 0.24 + 0.005 + 0.25 * floor(instanceMatrix[3][3]), (vMapUv.y * 0.985 + 0.004 + row) / 3.0); }')
-      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP ) || defined ( USE_TRANSMISSION ) || NUM_SPOT_LIGHT_COORDS > 0\nworldPosition.w = 1.0;\n#endif');
+      .replace('#include <worldpos_vertex>', far ? '#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP ) || defined ( USE_TRANSMISSION ) || NUM_SPOT_LIGHT_COORDS > 0\nvec4 worldPosition = vec4(bWorld, 1.0);\n#endif' : '#include <worldpos_vertex>\n#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP ) || defined ( USE_TRANSMISSION ) || NUM_SPOT_LIGHT_COORDS > 0\nworldPosition.w = 1.0;\n#endif');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTip; varying float vSeed; varying vec4 vFar;')
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.52, 0.40, 0.235) * (0.6 + 0.7 * diffuseColor.g), vSeed * 0.85); diffuseColor.rgb = mix(diffuseColor.rgb, vFar.rgb * mix(1.12, 1.42, vTip), vFar.a);')
       .replace(near ? '#no#' : '#include <alphatest_fragment>', '{ vec2 ts = vec2(textureSize(map, 0)) * fwidth(vMapUv); diffuseColor.a *= 1.0 + max(0.0, log2(max(ts.x, ts.y))) * 0.16; }\n#include <alphatest_fragment>')
@@ -240,7 +259,7 @@ function setupGrass() {
   const blade = new THREE.BufferGeometry(); blade.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3)); blade.setAttribute('normal', new THREE.Float32BufferAttribute(bn, 3)); blade.setAttribute('color', new THREE.Float32BufferAttribute(bc, 3)); blade.setIndex(bi);
   const dens = Math.min(1, Q.grass) * (Q.grass > 1 ? Math.sqrt(Q.grass) : 1); GRASS.per = Math.round(720 * Q.grass); CLUMP.per = Math.round(1250 * dens); TUFT.per = Math.round(2500 * Q.grass);
   const white = g => { g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); return g; };
-  const card = white(mergeAny([0, 1.05, 2.1].map(a => { const g = new THREE.PlaneGeometry(1, 1); g.translate(0, 0.5, 0); g.rotateY(a); return g; })));
+  const card = white(new THREE.PlaneGeometry(1, 1, 1, 1).translate(0, 0.5, 0)); // far tufts are single camera-facing billboards
   const bent = (A, seg) => white(mergeAny(A.map(([a, off, lean]) => { const g = new THREE.PlaneGeometry(1, 1, 1, seg), P = g.attributes.position; g.translate(0, 0.5, 0); for (let i = 0; i < P.count; i++) P.setZ(i, off + lean * P.getY(i) ** 2); g.rotateY(a); return g; })));
   CLUMP.hi = bent([[0, 0.05, 0.16], [0.8, -0.04, -0.20], [1.6, 0.06, 0.22], [2.4, -0.05, -0.14]], 2); CLUMP.lo = bent([[0, 0.02, 0.08], [1.05, -0.02, -0.10], [2.1, 0.02, 0.10]], 1); // leaves lean out of the clump
   const mk = (G, geo, mat, rad) => { for (let i = 0; i < (2 * G.R + 1) ** 2; i++) { const im = new THREE.InstancedMesh(geo, mat, G.per); im.receiveShadow = Q.shadow >= 2048; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.setColorAt(0, new THREE.Color(1, 1, 1)); im.count = 0; im.boundingSphere = new THREE.Sphere(new V3(), rad); im.userData = { key: null }; scene.add(im); G.pool.push(im); } };
@@ -263,7 +282,7 @@ function sodAt(x, z, g, u, lush) { // each kind in its own drifts, mixed at the 
 }
 const GT = { M: null, C: null };
 function fillGrass(im, cx, cz, G) {
-  const near = G === GRASS, mid = G === CLUMP, deal = near || mid, S = G.size, r = mulberry32((cx * 73856093) ^ (cz * 19349663) ^ (near ? 0 : mid ? 31 : 77)), per = im.instanceMatrix.count, cc = new THREE.Color(); if (deal && !(GT.M && GT.M.length >= per * 16)) { GT.M = new Float32Array(per * 16); GT.C = new Float32Array(per * 3); }
+  const near = G === GRASS, mid = G === CLUMP, deal = true, S = G.size, r = mulberry32((cx * 73856093) ^ (cz * 19349663) ^ (near ? 0 : mid ? 31 : 77)), per = im.instanceMatrix.count, cc = new THREE.Color(); if (!(GT.M && GT.M.length >= per * 16)) { GT.M = new Float32Array(per * 16); GT.C = new Float32Array(per * 3); }
   const M = deal ? GT.M : im.instanceMatrix.array, Cc = deal ? GT.C : im.instanceColor.array;
   let i = 0, tries = 0, hy = heightAt((cx + 0.5) * S, (cz + 0.5) * S); const maxT = near ? per / 5 : mid ? per * 1.6 : per * 1.8;
   while (i < per && tries++ < maxT) {
@@ -279,12 +298,12 @@ function fillGrass(im, cx, cz, G) {
     const nb = Math.round(lerp(K.nb[0], K.nb[1], r()));
     for (let b = 0; b < nb && i < per; b++, i++) {
       const ox = (r() + r() - 1) * K.sp * 1.4, oz = (r() + r() - 1) * K.sp * 1.4, sd = r() < K.seed, hgt = base * (0.5 + r() * 0.75) * (sd ? 1.35 : 1), a = Math.atan2(ox, oz) + (r() - 0.5) * 1.3, c = Math.cos(a), s = Math.sin(a), w = K.w * (0.8 + r() * 0.9) + hgt * 0.005, bend = hgt * K.bend * (sd ? 0.25 : 0.45 + r() * 1.0), k = i * 16;
-      M[k] = c * w; M[k + 1] = 0; M[k + 2] = -s * w; M[k + 3] = GU[0] + (sd ? 2 : 0); M[k + 4] = 0; M[k + 5] = hgt; M[k + 6] = 0; M[k + 7] = GU[1]; M[k + 8] = s * bend; M[k + 9] = 0; M[k + 10] = c * bend; M[k + 11] = GU[2]; M[k + 12] = tx + ox; M[k + 13] = gy - 0.008; M[k + 14] = tz + oz; const v = 0.72 + r() * 0.6; Cc[i * 3] = cc.r * v * (0.95 + r() * 0.12); Cc[i * 3 + 1] = cc.g * v; Cc[i * 3 + 2] = cc.b * v * (0.85 + r() * 0.2);
+      M[k] = c * w; M[k + 1] = 0; M[k + 2] = -s * w; M[k + 3] = GU[0] + (sd ? 2 : 0); M[k + 4] = 0; M[k + 5] = hgt; M[k + 6] = 0; M[k + 7] = GU[1]; M[k + 8] = s * bend; M[k + 9] = 0; M[k + 10] = c * bend; M[k + 11] = GU[2]; M[k + 12] = tx + ox; M[k + 13] = gy - 0.008; M[k + 14] = tz + oz; M[k + 15] = 0; const v = 0.72 + r() * 0.6; Cc[i * 3] = cc.r * v * (0.95 + r() * 0.12); Cc[i * 3 + 1] = cc.g * v; Cc[i * 3 + 2] = cc.b * v * (0.85 + r() * 0.2);
     }
   }
   if (deal) { // dealt out like cards, so that any first part of the list is an even thinning of the whole; w keeps the place in that order
     const A = im.instanceMatrix.array, K = im.instanceColor.array; let p = 1 + Math.floor(i * 0.618); const gcd = (a, b) => b ? gcd(b, a % b) : a; while (i > 1 && gcd(p, i) !== 1) p++;
-    for (let k = 0, j = 0; k < i; k++, j = (j + p) % i) { const a = k * 16, b = j * 16; for (let q = 0; q < 15; q++) A[a + q] = M[b + q]; A[a + 15] = k / i * 0.98 + (mid ? M[b + 15] : 0); K[k * 3] = Cc[j * 3]; K[k * 3 + 1] = Cc[j * 3 + 1]; K[k * 3 + 2] = Cc[j * 3 + 2]; }
+    for (let k = 0, j = 0; k < i; k++, j = (j + p) % i) { const a = k * 16, b = j * 16; for (let q = 0; q < 15; q++) A[a + q] = M[b + q]; A[a + 15] = k / i * 0.98 + (M[b + 15] || 0); K[k * 3] = Cc[j * 3]; K[k * 3 + 1] = Cc[j * 3 + 1]; K[k * 3 + 2] = Cc[j * 3 + 2]; }
     im.instanceMatrix.clearUpdateRanges(); im.instanceMatrix.addUpdateRange(0, i * 16); im.instanceColor.clearUpdateRanges(); im.instanceColor.addUpdateRange(0, i * 3);
   }
   im.count = im.userData.full = i; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.boundingSphere.center.set((cx + 0.5) * S, hy, (cz + 0.5) * S); im.userData.key = cx + ',' + cz; im.userData.c = [(cx + 0.5) * S, (cz + 0.5) * S]; if (mid) thinChunk(im);
@@ -295,7 +314,7 @@ const _gold = C('#c9ac66'), GU = [0, 0, 0];
 const SCOPE = { size: 32, pool: [], queue: [], on: false };
 function updateScope() {
   GRASS.uZoom.value = VIEW.zoom; for (const im of CLUMP.pool) thinChunk(im); SCOPE.on = VIEW.zoom > 1.25; for (const im of SCOPE.pool) im.visible = SCOPE.on; if (!SCOPE.on) { SCOPE.queue.length = 0; return; }
-  const S = 32, far = Math.min(340, 108 * VIEW.zoom), c = Math.cos(VIEW.half + 0.05), l = [], px = CW.pos.x, pz = CW.pos.z, R = Math.ceil(far / S), ci = Math.floor(px / S), cj = Math.floor(pz / S);
+  const S = 32, far = Math.min(340, 108 * VIEW.zoom, Q.fogFar || 4000), c = Math.cos(VIEW.half + 0.05), l = [], px = CW.pos.x, pz = CW.pos.z, R = Math.ceil(far / S), ci = Math.floor(px / S), cj = Math.floor(pz / S);
   for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) { if (Math.hypot(a, b) < TUFT.R + 0.8) continue; const x = (ci + a + 0.5) * S, z = (cj + b + 0.5) * S, dx = x - VIEW.x + VIEW.fx * 24, dz = z - VIEW.z + VIEW.fz * 24, d2 = dx * dx + dz * dz; if (d2 > far * far || !inView(dx, dz, d2, c)) continue; l.push([d2, (ci + a) + ',' + (cj + b)]); }
   l.sort((a, b) => a[0] - b[0]); const need = new Set(l.slice(0, SCOPE.pool.length).map(v => v[1])), free = []; for (const im of SCOPE.pool) { if (need.has(im.userData.key)) need.delete(im.userData.key); else free.push(im); } SCOPE.queue = [...need].map(k => [k, free.pop()]);
 }
@@ -445,10 +464,10 @@ const TB = { near: new Int32Array(64), mid: new Int32Array(64) };
 /* full model close by, a lighter 3D model further on, pictures behind that. In a thick forest, where one tree hides the next,
    the number of 3D trees is limited and the borders move closer; through the sights they move away */
 function updateTrees() {
-  const D2 = Q.treeFar[1], zm = VIEW.zoom, h = TB.mid; h.fill(0);
+  const F = Q.fogFar || 1e9, D2 = Math.min(Q.treeFar[1], F + 8), zm = VIEW.zoom, h = TB.mid; h.fill(0);
   for (const K of TREES.kinds) for (const t of K.list) {
     const dx = t.x - VIEW.x, dz = t.z - VIEW.z, d2 = dx * dx + dz * dz; t.e = -1; t.n = d2 < 14400 && hitsNear(t.x, t.z); if (d2 > 4900 && !t.n && !inView(dx, dz, d2, VIEW.cw)) continue;
-    const d = Math.sqrt(d2), see = inView(dx, dz, d2, VIEW.c); t.e = d2 < 4900 && !see ? Math.max(d, Q.treeFar[0] + 0.1) : see ? d / zm : d; if (t.n && !see && t.e > 70) t.e = 70; if (t.e < D2) h[(t.e / D2 * 64) | 0]++;
+    const d = Math.sqrt(d2), see = inView(dx, dz, d2, VIEW.c); if (d > F + 8) continue; t.e = d2 < 4900 && !see ? Math.max(d, Q.treeFar[0] + 0.1) : see ? d / zm : d; if (t.n && !see && t.e > 70) t.e = 70; if (t.e < D2) h[(t.e / D2 * 64) | 0]++;
   }
   let a = 0, i = 0, e1 = Q.treeFar[0], e2 = D2; for (; i < 64; i++) { a += h[i]; if (a > Q.full3d) { e1 = Math.min(e1, Math.max(12, i / 64 * D2)); break; } } for (a = 0, i = 0; i < 64; i++) { a += h[i]; if (a > Q.mid3d) { e2 = Math.max(70.5, i / 64 * D2); break; } } TREES.e1 = e1; TREES.e2 = e2;
   for (const K of TREES.kinds) {

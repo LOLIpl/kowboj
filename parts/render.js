@@ -22,15 +22,17 @@ vec3 skyBase(vec3 d){
   return c;
 }
 `;
-{ // aerial perspective: exponential haze tinted by the sky behind it; thicker in the valleys
-  const SC = THREE.ShaderChunk;
+{ // aerial perspective: exponential haze tinted by the sky behind it; thicker in the valleys, and a fog wall that closes the view at FOG_FAR
+  const SC = THREE.ShaderChunk, FOG_FAR = Q.fogFar || 4000, FW0 = (FOG_FAR * 0.55).toFixed(1), FW1 = FOG_FAR.toFixed(1);
   SC.fog_pars_vertex = '#ifdef USE_FOG\n varying vec3 vFogV;\n#endif';
   SC.fog_vertex = '#ifdef USE_FOG\n vFogV = mvPosition.xyz;\n#endif';
   SC.fog_pars_fragment = `#ifdef USE_FOG\n uniform vec3 fogColor; varying vec3 vFogV; uniform float fogDensity;\n${SKY_GLSL}\n#endif`;
   SC.fog_fragment = `#ifdef USE_FOG
   { float fd = length(vFogV); vec3 wd = (vFogV / fd) * mat3(viewMatrix);
     float ya = cameraPosition.y, yb = ya + wd.y * fd, low = exp(-max(ya + 1.0, 0.0) / 6.5) + exp(-max((ya + yb) * 0.5 + 1.0, 0.0) / 6.5) + exp(-max(yb + 1.0, 0.0) / 6.5);   // mist lying in the hollows
-    float ff = 1.0 - exp(-pow(fd * fogDensity, 1.15) - 0.00075 * low * max(fd - 25.0, 0.0) / (1.0 + fd * 0.0022)); vec3 hz = skyBase(normalize(vec3(wd.x, 0.05, wd.z))) * vec3(0.96, 0.95, 0.97);
+    float ff = 1.0 - exp(-pow(fd * fogDensity, 1.15) - 0.00075 * low * max(fd - 25.0, 0.0) / (1.0 + fd * 0.0022));
+    ff = 1.0 - (1.0 - ff) * (1.0 - smoothstep(${FW0}, ${FW1}, fd));   // the view ends here, so the far land and trees need not be drawn
+    vec3 hz = skyBase(normalize(vec3(wd.x, 0.05, wd.z))) * vec3(0.96, 0.95, 0.97);
     gl_FragColor.rgb = mix(gl_FragColor.rgb, hz, ff * 0.97); }
 #endif`;
   // baked and live shadow maps of one sun + slow cloud shadows drifting over the land
@@ -78,7 +80,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = Q.softShadow === false ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 7000);
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, Math.max(260, (Q.fogFar || 4000) * 1.35));
 const FXU = { uTime: { value: 0 } };
 /* One sun, four shadow maps. Two are live and hold only what moves (people, animals, the cart, doors): sun close up, sunWide out to SH_WIDE.
    Two are baked and hold everything that stands still: sunNear round the player, sunFar for the land; they are drawn again only after

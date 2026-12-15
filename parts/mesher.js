@@ -99,10 +99,13 @@ float bloodAt(vec3 P) { // blots with ragged edges, and runs trickling down from
   }
   return b; }`;
 const noBlood = { uBlood: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uRun: { value: new Float32Array(6) }, uBloodN: { value: 0 } };
+const noTint = { value: new THREE.Color(1, 1, 1) }, denimFade = { value: new THREE.Color(0.150, 0.200, 0.265) };
 function makeCreatureMaterial(uniforms) {
   const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.6, metalness: 0, sheen: 1, sheenRoughness: 0.45, sheenColor: new THREE.Color(1, 1, 1), specularIntensity: 0.6 });
+  const scarfG = uniforms.uScarfA ? [C('#8e1d17').g, C('#cdbf9f').g] : null;
   m.onBeforeCompile = (sh) => {
     for (const u in noBlood) sh.uniforms[u] = uniforms[u] || noBlood[u]; sh.uniforms.uBreath = uniforms.uBreath; if (uniforms.uHem) sh.uniforms.uHem = uniforms.uHem; sh.uniforms.uN3 = { value: N3 };
+    sh.uniforms.uTint = uniforms.uTint || noTint; sh.uniforms.uFade = uniforms.uFade || denimFade; if (uniforms.uScarfA) { sh.uniforms.uScarfA = uniforms.uScarfA; sh.uniforms.uScarfB = uniforms.uScarfB; }
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
 attribute float aAO; attribute vec4 aMat; attribute float aBump; attribute vec3 aFlow; attribute vec3 aPat; uniform float uBreath;
@@ -117,10 +120,13 @@ vAO = aAO; vMat = aMat; vBump = aBump; vRest = position; vFlow = aFlow; vPat = a
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 varying float vAO; varying vec4 vMat; varying float vBump; varying vec3 vRest; varying vec3 vFlow; varying vec3 vPat;
+uniform vec3 uTint; uniform vec3 uFade;
+${uniforms.uScarfA ? 'uniform vec3 uScarfA; uniform vec3 uScarfB;' : ''}
 ${NOISE_GLSL}
 ${BLOOD_PARS}${BLOOD_GLSL}
 float gHb; float gRough; float gSkin;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+${scarfG ? `diffuseColor.rgb = mix(uScarfA, uScarfB, clamp((diffuseColor.g - ${scarfG[0].toFixed(5)}) / ${(scarfG[1] - scarfG[0]).toFixed(5)}, 0.0, 0.75) / 0.75);` : 'diffuseColor.rgb *= uTint;'}
 int bt = int(vBump + 0.5);
 vec3 P = vRest; gHb = 0.0; gRough = vMat.x; gSkin = 0.0;
 float fw = length(fwidth(P));
@@ -184,7 +190,7 @@ if (bt == 0) {                                                  // short coat: s
   float an = atan(P.z - sign(P.z) * 0.105, P.x) * 0.075;
   float tw = sin((P.y * 0.8 + an) * 4200.0), slub = nz(vec3(P.x, P.y * 0.07, P.z), 1000.0), sl2 = nz(vec3(P.x, P.y * 0.15, P.z), 300.0);
   float fade = clamp(vPat.x + (big - 0.5) * 0.9 + (sl2 - 0.5) * 0.12, 0.0, 1.0);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.150, 0.200, 0.265), fade * 0.58);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uFade, fade * 0.58);
   diffuseColor.rgb *= (1.0 + tw * 0.16 * fa) * (1.0 + (slub - 0.5) * 0.45 * mix(0.4, 1.0, fa)) * (1.0 + (sl2 - 0.5) * 0.10);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.27, 0.195, 0.12), vPat.y * smoothstep(0.32, 0.72, big + mid * 0.22) * 0.7);
   float sm = abs(vPat.z); float st = step(0.3, fract(P.y * 300.0)) * (1.0 - smoothstep(0.0005, 0.0011, abs(sm - 0.0040)));
@@ -235,7 +241,7 @@ sheenSpecularIndirect *= ambientOcclusion;
 reflectedLight.directDiffuse *= mix(1.0, ambientOcclusion, 0.35);
 reflectedLight.directSpecular *= mix(1.0, ambientOcclusion, 0.6);`);
   };
-  m.customProgramCacheKey = () => 'creature' + (uniforms.uHem ? 'cloth' : '');
+  m.customProgramCacheKey = () => 'creature' + (uniforms.uHem ? 'cloth' : '') + (uniforms.uScarfA ? 'scarf' : '');
   return m;
 }
 

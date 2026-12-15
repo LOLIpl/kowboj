@@ -11,8 +11,10 @@ const ARMS = {
   sharps: { name: 'Karabin na bizony .50', note: 'Jeden nabój, ale kładzie bizona. Sięga najdalej.', two: 1, cap: 1, v: 430, dmg: 5, cool: 0.5, kick: 0.075, rec: 12, spread: 0.0001, load: 0.95, fov: 19, price: 90, pack: 10, cost: 5, max: 30, loud: 1.6, breaks: 1 },
 };
 function cleanPurse(s) { // anything missing or odd in a saved purse becomes what a new game starts with
-  const P = { bank: 0, kit: 0, money: 15, own: { colt: 1 }, long: '', spare: { colt: 60 }, kills: 0, finds: {} }; if (!s || !Number.isFinite(s.money)) return P;
-  Object.assign(P, s, { own: { ...s.own, colt: 1 }, spare: { colt: 60, ...s.spare }, finds: { ...s.finds }, bank: Math.max(0, +s.bank || 0), kit: clamp(Math.floor(+s.kit || 0), 0, 3) }); if (P.long && !(Object.hasOwn(ARMS, P.long) && P.own[P.long])) P.long = ''; return P;
+  const P = { bank: 0, kit: 0, money: 15, own: { colt: 1 }, long: '', spare: { colt: 60 }, kills: 0, finds: {}, hats: { kowbojski: 1 }, cloth: {} }; if (!s || !Number.isFinite(s.money)) return P;
+  const hats = { kowbojski: 1 }; if (s.hats && typeof s.hats === 'object') for (const k in s.hats) if (s.hats[k] && Object.hasOwn(HATS, k)) hats[k] = 1;
+  const cloth = {}; if (s.cloth && typeof s.cloth === 'object') for (const part in OUTFIT) { const o = s.cloth[part]; if (o && typeof o === 'object') for (const k in o) if (o[k] && Object.hasOwn(OUTFIT[part], k) && OUTFIT[part][k].price > 0) (cloth[part] = cloth[part] || {})[k] = 1; }
+  Object.assign(P, s, { own: { ...s.own, colt: 1 }, spare: { colt: 60, ...s.spare }, finds: { ...s.finds }, hats, cloth, bank: Math.max(0, +s.bank || 0), kit: clamp(Math.floor(+s.kit || 0), 0, 3) }); if (P.long && !(Object.hasOwn(ARMS, P.long) && P.own[P.long])) P.long = ''; return P;
 }
 const PURSE = cleanPurse(null);
 try { Object.assign(PURSE, cleanPurse(JSON.parse(localStorage.getItem('kowboj-postep') || 'null'))); } catch { /* storage blocked */ }

@@ -271,6 +271,58 @@ def merchant():
     hang_lamp(b, 2.4, H, 0, 2.5, 4.2); hang_lamp(b, -1.0, H, 0, 2.5, 4.2); hang_lamp(b, -3.6, H, 0, 2.5, 2.6); b.meta['spots'] = dict(clerk=[-3.35, 0.2, 0], use=[-1.55, 0.2], rack=[2.8, zf]); return b
 
 
+def hat_display(b, x, y, z, col, crown=0.075, h=0.11, brim=0.15, dome=False):
+    """kapelusz na wystawie: rondo + glowa z tasma"""
+    prof = [(0, 0), (brim, 0.006), (brim, 0.020), (crown * 1.06, 0.020)]
+    if dome: prof += [(crown * 1.02, 0.020 + h * 0.45), (crown * 0.86, 0.020 + h * 0.82), (crown * 0.5, 0.020 + h), (0, 0.020 + h)]
+    else: prof += [(crown * 0.98, 0.020 + h * 0.55), (crown * 0.82, 0.020 + h), (crown * 0.36, 0.020 + h * 1.04), (0, 0.020 + h)]
+    b.lathe(prof, x, y, z, 20, CLOTH, col, 0.55); b.lathe([(crown * 1.03, 0.028), (crown * 1.03, 0.052)], x, y, z, 20, CLOTH, mul(col, 0.42), 0.9)
+
+
+def hat_stand(b, x, y, z, col, **k):
+    b.lathe([(0.065, 0), (0.065, 0.018), (0.022, 0.035), (0.018, 0.20), (0.040, 0.225), (0.030, 0.245), (0, 0.25)], x, y, z, 12, WY, '#5a3e24', 0.7)
+    hat_display(b, x, y + 0.24, z, col, **k)
+
+
+def clothier():
+    b = B('w_sklep', 29); D, W, H = 8.6, 7.6, 3.3; wall = (SIDING, '#5d7484'); tr = '#f0e6cf'; ins = wainscot('#bca98a', 1.0, '#5a3c22'); base(b, D, W, '#8d8377')
+    Wall(b, 'F', D, W).build(H, [window(-2.4, 0.75, 1.9, 1.65, tr, (4, 2)), door(0, 1.15, 2.15, tr, '#5b3a52', open=True, glass=True), window(2.4, 0.75, 1.9, 1.65, tr, (4, 2))], out=wall, ins=ins); Wall(b, 'B', D, W).build(H, out=wall, ins=ins)
+    Wall(b, 'R', D, W).build(H, [window(-2.4, 1.1, 0.9, 1.3, tr)], out=wall, ins=ins); Wall(b, 'L', D, W).build(H, [window(-2.4, 1.1, 0.9, 1.3, tr)], out=wall, ins=ins); corner(b, D, W, H, tr); inside(b, D, W, H, fl='#83684a', ce='#9a8262'); gable(b, D, W, H, 1.15, x1=D / 2 - 0.14, wall=wall, ends=(True, False), trim=tr); false_front(b, D, W, H, 5.7, wall, tr, 'step', nb=11)
+    signboard(b, 'UBRANIA I KAPELUSZE', D / 2 + 0.02, 4.62, 0, 5.0, 0.72, '#33293b', '#d3ad62', '#f4e4c2'); signboard(b, 'SKLEP Z UBRANIAMI', D / 2 + 0.02, 3.96, 0, 3.6, 0.30, '#2c2620', '#8f7448', '#ead7ac', 0.03)
+    porch(b, D, W, 2.2, 2.75, 4, tr, '#5f5245', step=(-1.1, 1.1), rise=0.35, pp=[-3.68, -1.3, 1.3, 3.68], rails=[(-3.6, -1.37), (1.37, 3.6)]); hang_sign(b, 'KRAWIEC', D / 2 + 1.0, 2.25, -1.9)
+    e = W / 2 - 0.16; X = -D / 2 + 0.16
+    counter(b, -1.75, -1.2, -e, 1.9, 1.0, '#5f3d22', '#7f5a36')
+    shelves(b, -3.2, 3.2, X, 0.34, [0.9, 1.3, 1.68, 2.05], 1, goods=['cloth', 'cloth', 'box'], top=2.4, axis='z')
+    shelves(b, -1.8, 0.3, e, 0.34, [0.32, 0.72, 1.12, 1.52, 1.92], -1, goods=['cloth', 'box', 'cloth', 'can'], top=2.3)
+    # lustro na prawej scianie
+    b.box(1.55, 2.55, 1.22, 2.42, e - 0.03, e - 0.005, PAINT, '#7a5a2e'); b.quad((1.65, 1.30, e - 0.031), (2.45, 1.30, e - 0.031), (2.45, 2.34, e - 0.031), (1.65, 2.34, e - 0.031), GLASS, '#a7b8b0', 9, (0, 0, -1))
+    for k in range(5): b.cyl((1.64 + k * 0.2, 1.26, e - 0.07), (1.64 + k * 0.2, 1.26, e - 0.02), 0.012, n=6, tag=BRASS, col='#b08a3c')
+    # na ladzie: kapelusze na stojakach, pudelka, kasa
+    hat_stand(b, -1.52, 1.0, -0.9, '#8a6d4c', crown=0.082, h=0.115, brim=0.16); hat_stand(b, -1.45, 1.0, 0.95, '#1c1916', crown=0.074, h=0.112, brim=0.09, dome=True)
+    for i, (z, c) in enumerate(((-1.9, '#7d2f2a'), (-1.5, '#3e5470'), (0.2, '#b79a5c'))): b.lathe([(0, 0), (0.17, 0), (0.17, 0.11), (0.18, 0.12), (0, 0.12)], -1.5, 1.0 + (i % 2) * 0.125, z, 14, PAPER, c, 0.8)
+    b.box(-1.65, -1.28, 1.0, 1.22, 1.45, 1.82, BRASS, '#8a6a34', 0.2); b.cyl((-1.28, 1.12, 1.40), (-1.18, 1.24, 1.40), 0.012, n=6, tag=IRON, col='#33302d')
+    # stojak z gotowymi ubraniami
+    for z in (-2.45, -0.65): b.lathe([(0.15, 0), (0.15, 0.04), (0.035, 0.08), (0.028, 1.95), (0.05, 2.02), (0, 2.05)], 1.85, 0, z, 12, WY, '#5d4128', 0.7)
+    b.cyl((1.85, 2.0, -2.50), (1.85, 2.0, -0.60), 0.032, n=10, col='#5d4128'); b.solid(1.68, 2.02, 0, 2.0, -2.55, -0.55)
+    for i, c in enumerate(('#7d2f2a', '#3e5470', '#8a7a4a', '#55663f', '#9a8f7c', '#6a3f5a')):
+        z = -2.32 + i * 0.29; hgt = 0.88 + 0.1 * (i % 2); b.cyl((1.85, 1.985, z), (1.85, 1.80, z), 0.006, n=5, tag=IRON, col='#3b3733', caps=False); b.box(1.82, 1.88, 1.80 - hgt, 1.80, z - 0.085, z + 0.085, CLOTH, c, 0.45)
+    # okragly stolik z czapkami i tkaninami
+    b.lathe([(0.34, 0), (0.30, 0.03), (0.07, 0.10), (0.06, 0.66), (0.10, 0.72)], 1.55, 0, 1.45, 16, WY, '#6b4a2c'); b.lathe([(0, 0.74), (0.62, 0.74), (0.66, 0.78), (0.62, 0.82), (0, 0.82)], 1.55, 0, 1.45, 24, WX, '#7f5a36'); b.solid(1.05, 2.05, 0, 0.82, 0.95, 1.95)
+    hat_stand(b, 1.40, 0.82, 1.27, '#cdbb98', crown=0.086, h=0.13, brim=0.17); hat_stand(b, 1.78, 0.82, 1.60, '#b48a4a', crown=0.085, h=0.15, brim=0.22); hat_stand(b, 1.36, 0.82, 1.68, '#39434f', crown=0.072, h=0.11, brim=0.145)
+    b.cyl((1.72, 0.83, 1.18), (1.55, 0.83, 1.18), 0.055, n=10, tag=CLOTH, col='#7a3f4c'); b.cyl((1.95, 0.86, 1.20), (1.75, 0.86, 1.20), 0.050, n=10, tag=CLOTH, col='#3e5470')
+    # stol warsztatowy krawca: material, nozyce
+    b.box(-0.4, 1.1, 0.78, 0.83, -2.65, -1.9, None, '#7a5834'); [b.box(x - 0.05, x + 0.05, 0, 0.78, z - 0.05, z + 0.05, None, '#5f4226') for x in (-0.3, 1.0) for z in (-2.57, -1.98)]; b.solid(-0.4, 1.1, 0, 0.83, -2.65, -1.9)
+    b.box(-0.25, 0.55, 0.835, 0.845, -2.52, -2.02, CLOTH, '#8c5a62', 0.5); b.box(0.35, 0.85, 0.845, 0.855, -2.45, -2.08, CLOTH, '#4a6a6e', 0.5)
+    b.box(0.02, 0.26, 0.86, 0.87, -2.20, -2.16, IRON, '#9a9a9a', 9); b.box(0.02, 0.26, 0.86, 0.87, -2.16, -2.12, IRON, '#b4b4b4', 9); b.torus(0.035, 0.008, 0.0, 0.865, -2.20, 12, 5, IRON, '#3b3733'); b.torus(0.035, 0.008, 0.0, 0.865, -2.14, 12, 5, IRON, '#3b3733')
+    # wystawa w oknach: kapelusze i zlozone tkaniny
+    for s in (-1, 1):
+        b.box(3.45, 4.15, 0, 0.55, s * 1.55, s * 3.35, BEAD, '#6b4a2e', 0.5, 'D'); b.solid(3.45, 4.15, 0, 0.55, s * 1.55, s * 3.35)
+        hat_stand(b, 3.8, 0.55, s * 2.15, '#8a6d4c' if s < 0 else '#c8a35a', crown=0.08, h=0.12, brim=0.17); hat_stand(b, 3.8, 0.55, s * 2.85, '#b48a4a' if s < 0 else '#cdbb98', crown=0.085, h=0.13, brim=0.19)
+        for i in range(3): b.box(3.6, 4.0, 0.55 + i * 0.07, 0.55 + (i + 1) * 0.07 - 0.004, s * 1.8, s * 2.9, CLOTH, ['#7d2f2a', '#3e5470', '#8a7a4a'][i % 3], 0.5)
+    hang_lamp(b, 2.4, H, 0, 2.5, 4.2); hang_lamp(b, -1.0, H, 0, 2.5, 4.2); hang_lamp(b, -3.1, H, 0, 2.5, 2.6)
+    b.meta['spots'] = dict(clerk=[-2.35, 0.75, 0], use=[-0.75, 0.75]); return b
+
+
 # ---------------- domy ----------------
 def house1():
     b = B('w_dom1', 13); D, W, H, R = 7.4, 6.6, 2.9, 2.3; wall = (SIDING, '#9db0ac'); tr = '#f2ece0'; base(b, D, W); k = dict(trim=tr, dark=True, curtain='#e6dfd0', shutter='#3f5a58')
@@ -410,7 +462,7 @@ def cart_wheel():
     b.pop(); b.meta['prop'] = 1; return b
 
 
-MODELS = dict(saloon=saloon, bank=bank, bron=gunshop, kupiec=merchant, dom1=house1, dom2=house2, dom3=adobe, kosciol=church, stajnia=barn, wieza=water_tower, beczka=prop('beczka', lambda b: barrel(b)), skrzynia=prop('skrzynia', lambda b: crate(b)), worek=prop('worek', lambda b: sack(b)), koryto=prop('koryto', p_trough), belka=prop('belka', p_rail), latarnia=prop('latarnia', p_lamp), lawka=prop('lawka', p_bench), studnia=prop('studnia', p_well), plotek=prop('plotek', p_fence), siano=prop('siano', lambda b: haybale(b)), wahadlo=prop('wahadlo', p_batwing), woz=cart, kolo=cart_wheel)
+MODELS = dict(saloon=saloon, bank=bank, bron=gunshop, sklep=clothier, kupiec=merchant, dom1=house1, dom2=house2, dom3=adobe, kosciol=church, stajnia=barn, wieza=water_tower, beczka=prop('beczka', lambda b: barrel(b)), skrzynia=prop('skrzynia', lambda b: crate(b)), worek=prop('worek', lambda b: sack(b)), koryto=prop('koryto', p_trough), belka=prop('belka', p_rail), latarnia=prop('latarnia', p_lamp), lawka=prop('lawka', p_bench), studnia=prop('studnia', p_well), plotek=prop('plotek', p_fence), siano=prop('siano', lambda b: haybale(b)), wahadlo=prop('wahadlo', p_batwing), woz=cart, kolo=cart_wheel)
 
 if __name__ == '__main__':
     args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []; fast = 'szybko' in args; names = [a for a in args if a in MODELS] or list(MODELS)

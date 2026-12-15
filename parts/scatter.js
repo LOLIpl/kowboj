@@ -38,10 +38,10 @@ function updateWraps(px, pz) {
     } }
 }
 function fillScatter(S) {
-  const { im, n, M, col, D, around } = S, A = im.instanceMatrix.array, K = col && im.instanceColor.array, zm = VIEW.zoom, a2 = around * around, cast = im.castShadow; let k = 0;
+  const { im, n, M, col, D, around } = S, A = im.instanceMatrix.array, K = col && im.instanceColor.array, zm = VIEW.zoom, a2 = around * around, cast = im.castShadow, F = Q.fogFar || 1e9; let k = 0;
   for (let pass = cast ? 0 : 1; pass < 2; pass++) { // casters of close shadows first
     for (let i = 0; i < n; i++) {
-      const L = D[i]; if (L === 0) continue; const q = i * 16, x = M[q + 12], z = M[q + 14], dx = x - VIEW.x, dz = z - VIEW.z, d2 = dx * dx + dz * dz, far = L * zm; if (d2 > far * far) continue;
+      const L = D[i]; if (L === 0) continue; const q = i * 16, x = M[q + 12], z = M[q + 14], dx = x - VIEW.x, dz = z - VIEW.z, d2 = dx * dx + dz * dz, far = Math.min(L * zm, F); if (d2 > far * far) continue;
       const nr = cast && nearBy(x, z, S.small); if (cast && nr !== (pass === 0)) continue;                           // a baked shadow stays when he turns round: everything near the sun's path is kept
       if (!nr && d2 > a2 && !inView(dx, dz, d2, VIEW.cw) || d2 > L * L && !inView(dx, dz, d2, VIEW.c)) continue;
       for (let j = 0; j < 16; j++) A[k * 16 + j] = M[q + j]; if (K) { K[k * 3] = col[i * 3]; K[k * 3 + 1] = col[i * 3 + 1]; K[k * 3 + 2] = col[i * 3 + 2]; } k++;

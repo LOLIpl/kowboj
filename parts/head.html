@@ -259,10 +259,10 @@ const qs = new URLSearchParams(location.search);
 const MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 // sub: one more subdivision of the Blender meshes, hH: horse voxel (m, only for the fallback shape), cow: garment voxel multiplier, hair / grass / trees: density, dpr: pixel ratio cap
 const PRESETS = {
-  low:    { hH: 0.0110, cow: 1.45, sub: false, hair: 0.45, grass: 0.05, trees: 0.6, shadow: 1024, dpr: 0.9, aa: false, softShadow: false, post: false, treeFar: [35, 90], full3d: 20, mid3d: 74, animFar: 0.62, furFar: 0.50, townLod: 105, houseLod: 80, groundNear: 38 },
-  medium: { hH: 0.0088, cow: 1.15, sub: false, hair: 0.70, grass: 0.33, trees: 0.85, shadow: 2048, dpr: 1.25, aa: true, softShadow: true, post: true, treeFar: [50, 190], full3d: 40, mid3d: 170, animFar: 1.0, furFar: 1.0, townLod: 185, houseLod: 135, groundNear: 62 },
-  high:   { hH: 0.0074, cow: 1.0, sub: true, hair: 1.0, grass: 1.00, trees: 1.0, shadow: 4096, dpr: 1.5, aa: true, softShadow: true, post: true, treeFar: [80, 420], full3d: 70, mid3d: 330, animFar: 1.25, furFar: 1.2, townLod: 330, houseLod: 240, groundNear: 70 },
-  ultra:  { hH: 0.0066, cow: 0.92, sub: true, hair: 1.2, grass: 1.50, trees: 1.0, shadow: 4096, dpr: 2, aa: true, softShadow: true, post: true, treeFar: [130, 900], full3d: 150, mid3d: 800, animFar: 1.5, furFar: 1.5, townLod: 520, houseLod: 380, groundNear: 84 },
+  low:    { hH: 0.0110, cow: 1.45, sub: false, hair: 0.45, grass: 0.05, trees: 0.6, shadow: 1024, dpr: 0.9, aa: false, softShadow: false, post: false, treeFar: [35, 90], full3d: 20, mid3d: 74, animFar: 0.62, furFar: 0.50, townLod: 105, houseLod: 80, groundNear: 38, fogFar: 160 },
+  medium: { hH: 0.0088, cow: 1.15, sub: false, hair: 0.70, grass: 0.33, trees: 0.85, shadow: 2048, dpr: 1.25, aa: true, softShadow: true, post: true, treeFar: [50, 190], full3d: 40, mid3d: 170, animFar: 1.0, furFar: 1.0, townLod: 185, houseLod: 135, groundNear: 62, fogFar: 260 },
+  high:   { hH: 0.0074, cow: 1.0, sub: true, hair: 1.0, grass: 1.00, trees: 1.0, shadow: 4096, dpr: 1.5, aa: true, softShadow: true, post: true, treeFar: [80, 420], full3d: 70, mid3d: 330, animFar: 1.25, furFar: 1.2, townLod: 330, houseLod: 240, groundNear: 70, fogFar: 380 },
+  ultra:  { hH: 0.0066, cow: 0.92, sub: true, hair: 1.2, grass: 1.50, trees: 1.0, shadow: 4096, dpr: 2, aa: true, softShadow: true, post: true, treeFar: [130, 900], full3d: 150, mid3d: 800, animFar: 1.5, furFar: 1.5, townLod: 520, houseLod: 380, groundNear: 84, fogFar: 600 },
 };
 // player settings, remembered between visits; shadows, grass density and tree range follow the quality preset
 const SET = { hat: 'kowbojski', q: '', vol: 0.8, sens: 1, invY: false, fps: false, keys: {} };
@@ -280,7 +280,7 @@ for (const [id, k] of [['optInvY', 'invY'], ['optFps', 'fps']]) {
 $opt('optFull').addEventListener('change', e => { (e.target.checked ? document.documentElement.requestFullscreen() : document.exitFullscreen())?.catch?.(() => { e.target.checked = !!document.fullscreenElement; }); });
 document.addEventListener('fullscreenchange', () => { $opt('optFull').checked = !!document.fullscreenElement; });
 // Key bindings. The game always sees the default codes; KEYMAP turns the pressed key into the default one.
-const ACTIONS = [['KeyW', 'do przodu'], ['KeyS', 'do tyłu'], ['KeyA', 'w lewo'], ['KeyD', 'w prawo'], ['ShiftLeft', 'bieg / galop, przytrzymany cwał'], ['Space', 'skok, przeskok przez płot'], ['KeyE', 'wsiądź, otwórz, podnieś, kup, rozmawiaj'], ['KeyR', 'przeładuj'], ['KeyQ', 'dobądź / schowaj broń'], ['Digit1', 'rewolwer'], ['Digit2', 'broń długa'], ['KeyG', 'zdejmij zwierzynę z konia lub wozu'], ['KeyM', 'mapa'], ['KeyN', 'tablica ogłoszeń'], ['KeyK', 'zmień kapelusz']];
+const ACTIONS = [['KeyW', 'do przodu'], ['KeyS', 'do tyłu'], ['KeyA', 'w lewo'], ['KeyD', 'w prawo'], ['ShiftLeft', 'bieg / galop, przytrzymany cwał'], ['Space', 'skok, przeskok przez płot'], ['KeyE', 'wsiądź, otwórz, podnieś, kup, rozmawiaj'], ['KeyR', 'przeładuj'], ['KeyQ', 'dobądź / schowaj broń'], ['Digit1', 'rewolwer'], ['Digit2', 'broń długa'], ['KeyG', 'zdejmij zwierzynę z konia lub wozu'], ['KeyM', 'mapa'], ['KeyN', 'tablica ogłoszeń']];
 let KEYMAP = {};
 const boundTo = a => SET.keys[a] || a, keyMap = code => Object.hasOwn(KEYMAP, code) ? KEYMAP[code] : code;
 const keyName = a => { const c = boundTo(a); return ({ Space: 'Spacja', ShiftLeft: 'Shift', ShiftRight: 'Prawy Shift', ControlLeft: 'Ctrl', AltLeft: 'Alt', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Enter: 'Enter', CapsLock: 'Caps' })[c] || c.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num '); };

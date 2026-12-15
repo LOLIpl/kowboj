@@ -10,15 +10,75 @@ const FIT = { p: new V3(), v: new V3(), a: new V3(), hp: new V3(), hv: new V3(),
 
 /* ---------------- hats ---------------- */
 const HATS = {
-  kowbojski: { name: 'Kowbojski', color: '#8a6d4c', band: '#2a180d', brim: 0.083, curl: 0.060, dip: 0.017, H: 0.122, taper: 0.13, crease: 0.034, pinch: 0.019 },
-  ranczera: { name: 'Jasny ranczerski', color: '#cdbb98', band: '#5a3a20', brim: 0.096, curl: 0.072, dip: 0.020, H: 0.138, taper: 0.15, crease: 0.040, pinch: 0.023 },
-  hazardzisty: { name: 'Czarny hazardzisty', color: '#1c1916', band: '#6b1c18', brim: 0.080, curl: 0.016, dip: 0.004, H: 0.100, taper: 0.06, crease: 0, pinch: 0, flat: 0.016 },
-  slomkowy: { name: 'Słomkowy', color: '#c8a35a', band: '#7a2c20', brim: 0.104, curl: 0.030, dip: 0.016, H: 0.112, taper: 0.17, crease: 0.016, pinch: 0.014, straw: true },
-  sombrero: { name: 'Sombrero', color: '#b48a4a', band: '#8a2418', brim: 0.185, curl: 0.060, dip: -0.052, pow: 3.2, H: 0.185, taper: 0.46, crease: 0.010, pinch: 0.012, trim: '#8a2418', straw: true },
-  kawalerzysty: { name: 'Kawaleryjski', color: '#39434f', band: '#c79a32', brim: 0.078, curl: 0.026, dip: 0.012, H: 0.120, taper: 0.12, crease: 0.030, pinch: 0.010, cord: true },
-  melonik: { name: 'Melonik', color: '#211d1a', band: '#0d0b0a', brim: 0.046, curl: 0.030, dip: 0.004, H: 0.112, taper: 0.06, crease: 0, pinch: 0, dome: true },
-  brak: { name: 'Bez kapelusza' },
+  kowbojski: { name: 'Kowbojski', color: '#8a6d4c', band: '#2a180d', brim: 0.083, curl: 0.060, dip: 0.017, H: 0.122, taper: 0.13, crease: 0.034, pinch: 0.019, price: 0, note: 'Skórzany filc, szerokie rondo. Dobry na każdy dzień.' },
+  ranczera: { name: 'Jasny ranczerski', color: '#cdbb98', band: '#5a3a20', brim: 0.096, curl: 0.072, dip: 0.020, H: 0.138, taper: 0.15, crease: 0.040, pinch: 0.023, price: 12, note: 'Jasny filc z ciemną tasiemką. Chłodny i elegancki.' },
+  hazardzisty: { name: 'Czarny hazardzisty', color: '#1c1916', band: '#6b1c18', brim: 0.080, curl: 0.016, dip: 0.004, H: 0.100, taper: 0.06, crease: 0, pinch: 0, flat: 0.016, price: 14, note: 'Czarny, z płaskim rondem. Na wieczór w saloonie.' },
+  slomkowy: { name: 'Słomkowy', color: '#c8a35a', band: '#7a2c20', brim: 0.104, curl: 0.030, dip: 0.016, H: 0.112, taper: 0.17, crease: 0.016, pinch: 0.014, straw: true, price: 8, note: 'Pleciony kapelusz na upały.' },
+  sombrero: { name: 'Sombrero', color: '#b48a4a', band: '#8a2418', brim: 0.185, curl: 0.060, dip: -0.052, pow: 3.2, H: 0.185, taper: 0.46, crease: 0.010, pinch: 0.012, trim: '#8a2418', straw: true, price: 22, note: 'Szerokie rondo, chroni głowę od słońca i deszczu.' },
+  kawalerzysty: { name: 'Kawaleryjski', color: '#39434f', band: '#c79a32', brim: 0.078, curl: 0.026, dip: 0.012, H: 0.120, taper: 0.12, crease: 0.030, pinch: 0.010, cord: true, price: 18, note: 'Granatowy z żółtym sznurem.' },
+  melonik: { name: 'Melonik', color: '#211d1a', band: '#0d0b0a', brim: 0.046, curl: 0.030, dip: 0.004, H: 0.112, taper: 0.06, crease: 0, pinch: 0, dome: true, price: 16, note: 'Sztywny, okrągły. Nie każdemu pasuje.' },
+  brak: { name: 'Bez kapelusza', price: 0, note: 'Zdejmij kapelusz i pokaż włosy.' },
 };
+function hatOwned(id) { return id === 'kowbojski' || id === 'brak' || !!(PURSE.hats && PURSE.hats[id] && Object.hasOwn(HATS, id)); }
+function setHat(id) { // change the hat only to one he owns
+  if (!Object.hasOwn(HATS, id) || !hatOwned(id)) return false;
+  SET.hat = id; saveSet(); wearHat(id); return true;
+}
+
+/* ---------------- clothes: shirt, waistcoat, trousers and neckerchief ---------------- */
+const CLOTH_PARTS = ['shirt', 'vest', 'pants', 'scarf'];
+const CLOTH_DEF = { shirt: 'plociana', vest: 'skorzana', pants: 'dzinsy', scarf: 'czerwona' };
+const clothTint = (base, hex) => { const b = C(base), t = C(hex); return [t.r / b.r, t.g / b.g, t.b / b.b]; };
+const clothCol = hex => { const c = C(hex); return [c.r, c.g, c.b]; };
+const OUTFIT = {
+  shirt: {
+    plociana: { name: 'Koszula płócienna', note: 'Zwykła, wyblakła koszula z płótna.', price: 0, tint: [1, 1, 1] },
+    czerwona: { name: 'Koszula czerwona', note: 'Ceglasta koszula z grubej bawełny.', price: 6, tint: clothTint('#b9ab92', '#b54636') },
+    niebieska: { name: 'Koszula niebieska', note: 'Wyblakły błękit, dobry na upał.', price: 6, tint: clothTint('#b9ab92', '#7090ad') },
+    oliwkowa: { name: 'Koszula oliwkowa', note: 'Zielonkawy odcień jak sucha trawa.', price: 6, tint: clothTint('#b9ab92', '#7c8a55') },
+    czarna: { name: 'Koszula czarna', note: 'Ciemna i praktyczna.', price: 7, tint: clothTint('#b9ab92', '#35322f') },
+    musztardowa: { name: 'Koszula musztardowa', note: 'Ciepły, żółtawy kolor.', price: 7, tint: clothTint('#b9ab92', '#d0a850') },
+  },
+  vest: {
+    skorzana: { name: 'Kamizelka skórzana', note: 'Ciemna skóra, codzienny strój kowboja.', price: 0, tint: [1, 1, 1] },
+    czarna: { name: 'Kamizelka czarna', note: 'Czarna skóra, do czarnego kapelusza.', price: 8, tint: clothTint('#3b2517', '#1d1b19') },
+    brazowa: { name: 'Kamizelka jasnobrązowa', note: 'Podpalana skóra, jaśniejsza od zwykłej.', price: 9, tint: clothTint('#3b2517', '#6a4525') },
+    wisniowa: { name: 'Kamizelka wiśniowa', note: 'Głęboka czerwień.', price: 10, tint: clothTint('#3b2517', '#6b2419') },
+    granatowa: { name: 'Kamizelka granatowa', note: 'Ciemny granat.', price: 9, tint: clothTint('#3b2517', '#22314c') },
+    zielona: { name: 'Kamizelka butelkowa', note: 'Ciemna butelkowa zieleń.', price: 9, tint: clothTint('#3b2517', '#25402d') },
+  },
+  pants: {
+    dzinsy: { name: 'Spodnie dżinsowe', note: 'Klasyczne niebieskie dżinsy.', price: 0, tint: [1, 1, 1], fade: [0.150, 0.200, 0.265] },
+    czarne: { name: 'Spodnie czarne', note: 'Ciemne, prawie bez połysku.', price: 10, tint: clothTint('#26364f', '#27282c'), fade: clothCol('#55575e') },
+    khaki: { name: 'Spodnie khaki', note: 'Piaskowy materiał na prerię.', price: 11, tint: clothTint('#26364f', '#8a7350'), fade: clothCol('#c7b28a') },
+    brazowe: { name: 'Spodnie brązowe', note: 'Skórzane bryczesy.', price: 11, tint: clothTint('#26364f', '#6b4a2e'), fade: clothCol('#a8845a') },
+    szare: { name: 'Spodnie szare', note: 'Szary materiał roboczy.', price: 10, tint: clothTint('#26364f', '#6c6e70'), fade: clothCol('#a8abad') },
+  },
+  scarf: {
+    czerwona: { name: 'Chusta czerwona', note: 'Czerwona w jasne kropki.', price: 0, a: C('#8e1d17'), b: C('#cdbf9f') },
+    niebieska: { name: 'Chusta niebieska', note: 'Granatowa w jasne kropki.', price: 5, a: C('#2f5580'), b: C('#cfd8e0') },
+    zielona: { name: 'Chusta zielona', note: 'Leśna zieleń w kremowe kropki.', price: 5, a: C('#3f5c33'), b: C('#d5d4ae') },
+    zolta: { name: 'Chusta żółta', note: 'Złocista z jasnymi kropkami.', price: 5, a: C('#b98a30'), b: C('#f0e3bf') },
+    czarna: { name: 'Chusta czarna', note: 'Czarna w szare kropki.', price: 5, a: C('#262321'), b: C('#9e968b') },
+  },
+};
+const CLOTH_U = {
+  tint: { shirt: { value: new THREE.Color(1, 1, 1) }, vest: { value: new THREE.Color(1, 1, 1) }, pants: { value: new THREE.Color(1, 1, 1) } },
+  fade: { value: new THREE.Color(0.150, 0.200, 0.265) }, scarfA: { value: new THREE.Color('#8e1d17') }, scarfB: { value: new THREE.Color('#cdbf9f') },
+};
+function clothOwned(part, id) { const V = OUTFIT[part] && OUTFIT[part][id]; return !!V && (V.price === 0 || !!(PURSE.cloth && PURSE.cloth[part] && PURSE.cloth[part][id])); }
+function clothWorn(part) { const id = SET.cloth && SET.cloth[part]; return clothOwned(part, id) ? id : CLOTH_DEF[part]; }
+function applyCloth() { // push the chosen colours into the shader uniforms, the knot and the loose ends of the neckerchief
+  if (!COW) return;
+  for (const p of ['shirt', 'vest', 'pants']) { const t = OUTFIT[p][clothWorn(p)].tint; CLOTH_U.tint[p].value.setRGB(t[0], t[1], t[2]); }
+  const f = OUTFIT.pants[clothWorn('pants')].fade; CLOTH_U.fade.value.setRGB(f[0], f[1], f[2]);
+  const s = OUTFIT.scarf[clothWorn('scarf')]; CLOTH_U.scarfA.value.copy(s.a); CLOTH_U.scarfB.value.copy(s.b);
+  if (COW.knot) { const c = s.a, a = COW.knot.geometry.attributes.color; for (let i = 0; i < a.count; i++) a.setXYZ(i, c.r, c.g, c.b); a.needsUpdate = true; }
+}
+function setCloth(part, id) {
+  if (!Object.hasOwn(OUTFIT, part) || !clothOwned(part, id)) return false;
+  SET.cloth = { ...(SET.cloth || {}), [part]: id }; saveSet(); applyCloth(); return true;
+}
 function hatGeo(K) { // one closed surface: sweatband, underside, edge, top, crown
   const U = 120, P = [], I = [], A = [], AO = [], CL = [], hx = 0.1015, hz = 0.0835, Hc = K.H, vr = K.dome ? 0.30 : 0.82;
   const brim = (t, a, under) => { // t 0 at the crown, 1 at the edge
@@ -97,10 +157,10 @@ function setupOutfit() {
   for (let t = 0; t < 2; t++) for (let i = 0; i < NL; i++) for (let j = 0; j < NW; j++) { if (i < NL - 1) L(at(t, i, j), at(t, i + 1, j), 1); if (j < NW - 1) L(at(t, i, j), at(t, i, j + 1), 1); if (i < NL - 1 && j < NW - 1) { L(at(t, i, j), at(t, i + 1, j + 1), 0.5); L(at(t, i, j + 1), at(t, i + 1, j), 0.5); I.push(at(t, i, j), at(t, i + 1, j), at(t, i, j + 1), at(t, i, j + 1), at(t, i + 1, j), at(t, i + 1, j + 1)); } if (i < NL - 2) L(at(t, i, j), at(t, i + 2, j), 0.22); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, side: THREE.DoubleSide }); m.defines = { USE_UV: '' };
-  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-  { vec2 q = vUv * vec2(3.6, 3.6); float rw = floor(q.y); q.x += mod(rw, 2.0) * 0.5; vec2 f = fract(q) - 0.5; diffuseColor.rgb = mix(vec3(${SCARF.red.r.toFixed(3)}, ${SCARF.red.g.toFixed(3)}, ${SCARF.red.b.toFixed(3)}), vec3(${SCARF.cream.r.toFixed(3)}, ${SCARF.cream.g.toFixed(3)}, ${SCARF.cream.b.toFixed(3)}), (1.0 - smoothstep(0.15, 0.25, length(f))) * 0.75) * 0.9; }`); };
+  m.onBeforeCompile = sh => { sh.uniforms.uScarfA = CLOTH_U.scarfA; sh.uniforms.uScarfB = CLOTH_U.scarfB; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uScarfA; uniform vec3 uScarfB;').replace('#include <color_fragment>', `#include <color_fragment>
+  { vec2 q = vUv * vec2(3.6, 3.6); float rw = floor(q.y); q.x += mod(rw, 2.0) * 0.5; vec2 f = fract(q) - 0.5; diffuseColor.rgb = mix(uScarfA, uScarfB, (1.0 - smoothstep(0.15, 0.25, length(f))) * 0.75) * 0.9; }`); };
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); FIT.tails = { nodes, links, g, mesh, on: false };
-  const kn = new THREE.Mesh(dress(mergeAny([new THREE.SphereGeometry(0.0125, 14, 10).scale(0.8, 1, 1.15), new THREE.TorusGeometry(0.0085, 0.0052, 8, 14).rotateY(Math.PI / 2).translate(-0.004, 0, 0)]), { color: '#8e1d17', rough: 0.85, sheen: 0.4, bump: 1 }), COW.matD), W = COW.worldPos.neck; kn.position.set(-0.084 - W[0], 1.519 - W[1], -W[2]); kn.castShadow = true; COW.by.neck.add(kn);
+  const kn = new THREE.Mesh(dress(mergeAny([new THREE.SphereGeometry(0.0125, 14, 10).scale(0.8, 1, 1.15), new THREE.TorusGeometry(0.0085, 0.0052, 8, 14).rotateY(Math.PI / 2).translate(-0.004, 0, 0)]), { color: '#8e1d17', rough: 0.85, sheen: 0.4, bump: 1 }), COW.matD), W = COW.worldPos.neck; kn.position.set(-0.084 - W[0], 1.519 - W[1], -W[2]); kn.castShadow = true; COW.by.neck.add(kn); COW.knot = kn;
 }
 
 /* ---------------- one step of everything ---------------- */

@@ -66,19 +66,21 @@ async function buildCowboy(p0 = 0.44, p1 = 0.80) {
   useModel(SHIRT_M); const R = makeBones(), k = Q.cow, skel = new THREE.Skeleton(R.bones);
   const group = new THREE.Group(); group.add(R.bones[0]); group.updateMatrixWorld(true); skel.calculateInverses();
   const mat = makeCreatureMaterial(cowU), matD = makeCreatureMaterial(cowU); matD.side = THREE.DoubleSide;
+  const cm = ex => makeCreatureMaterial({ ...cowU, ...ex });
+  const matShirt = cm({ uTint: CLOTH_U.tint.shirt }), matVest = cm({ uTint: CLOTH_U.tint.vest }), matPants = cm({ uTint: CLOTH_U.tint.pants, uFade: CLOTH_U.fade }), matScarf = cm({ uScarfA: CLOTH_U.scarfA, uScarfB: CLOTH_U.scarfB });
   let verts = 0; const parts = {};
-  const add = async (name, M, h, fn, disp, o = {}) => {
+  const add = async (name, M, h, fn, disp, o = {}, mt = mat) => {
     const a = p0 + (p1 - p0) * Object.keys(parts).length / 8;
     const r = await meshModel(M, { h: h * k, displace: disp, ...o }, fn, 'Ubieram kowboja…', a, a + (p1 - p0) / 8);
-    const m = new THREE.SkinnedMesh(r.geo, mat); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.bind(skel, new THREE.Matrix4()); group.add(m); parts[name] = m; verts += r.stats.verts;
+    const m = new THREE.SkinnedMesh(r.geo, mt); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.bind(skel, new THREE.Matrix4()); group.add(m); parts[name] = m; verts += r.stats.verts;
   };
-  await add('shirt', SHIRT_M, 0.0048, colorShirt, shirtFolds, { baked: 'koszula' });
-  await add('vest', VEST_M, 0.0042, colorVest, vestFolds, { baked: 'kamizelka' });
-  await add('jeans', JEANS_M, 0.0050, colorJeans, jeansFolds, { baked: 'dzinsy' });
+  await add('shirt', SHIRT_M, 0.0048, colorShirt, shirtFolds, { baked: 'koszula' }, matShirt);
+  await add('vest', VEST_M, 0.0042, colorVest, vestFolds, { baked: 'kamizelka' }, matVest);
+  await add('jeans', JEANS_M, 0.0050, colorJeans, jeansFolds, { baked: 'dzinsy' }, matPants);
   await add('boots', BOOTS_M, 0.0034, colorBoots, bootFolds, { smooth: 1, ao: 0.6, baked: 'buty' });
   await add('gloves', GLOVES_M, 0.0022, colorGloves, gloveFolds, { fall: 0.0032, smooth: 1, ao: 0.22, baked: 'rekawice', dense: true });
   await add('head', HEAD_M, 0.0019, colorHead, null, { smooth: 1, ao: 0.28, fall: 0.02, baked: 'glowa', dense: true });
-  await add('scarf', SCARF_M, 0.0032, colorScarf, scarfFolds, { smooth: 1, ao: 0.4, fall: 0.02, baked: 'chusta' });
+  await add('scarf', SCARF_M, 0.0032, colorScarf, scarfFolds, { smooth: 1, ao: 0.4, fall: 0.02, baked: 'chusta' }, matScarf);
   await add('holster', HOLSTER_M, 0.0028, colorHolster, null, { smooth: 1, ao: 0.4 });
   const B = R.by, W = R.worldPos, at = (bone, obj, p) => { obj.position.set(p[0] - W[bone][0], p[1] - W[bone][1], p[2] - W[bone][2]); B[bone].add(obj); return obj; };
   const mesh = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
@@ -164,7 +166,7 @@ async function buildCowboy(p0 = 0.44, p1 = 0.80) {
   const gun = makeRevolver();
   scene.add(group);
   COW = { group, by: B, bones: R.bones, worldPos: W, parts, hat, eyes, lids, gun, skel, matD, stats: { verts } };
-  stowColt(true); setupOutfit(); wearHat(SET.hat);
+  stowColt(true); setupOutfit(); if (!hatOwned(SET.hat)) { SET.hat = 'kowbojski'; saveSet(); } wearHat(SET.hat); applyCloth();
 }
 // the revolver lives either in the holster or in the right hand; the hand frame has the forearm along -y and the thumb along +x
 const GUN_Q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3(0, -1, 0), new V3(1, 0, 0), new V3(0, 0, 1)));

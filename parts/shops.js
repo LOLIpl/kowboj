@@ -11,6 +11,7 @@ const SHOP_TEXT = {
   bank: ['Bank', 'Pieniądze w banku są bezpieczne: gdy zemdlejesz, tracisz 20% gotówki z kieszeni (najwyżej $40). Co 10 minut gry bank dopisuje 2% odsetek, najwyżej $5.'],
   bar: ['Saloon', 'Kto stawia, ten wie więcej. Plotka zaznacza na mapie miejsce, gdzie widziano zwierzynę.'],
   trade: ['Kupiec', 'Kupuję zwierzynę i skóry, które masz przy sobie, na koniu i na wozie, jeśli stoją przed sklepem.'],
+  clothes: ['Sklep z ubraniami', 'Koszule, kamizelki, spodnie, chusty i kapelusze na każdą okazję. Kup nowy, a potem załóż ten, który ci się podoba.'],
 };
 const horseHere = () => Math.hypot(HS.pos.x - CW.pos.x, HS.pos.z - CW.pos.z) < 45;
 const pay = v => { if (PURSE.money < v) return false; earn(-v); tinkSound(CW.pos); return true; };
@@ -42,13 +43,42 @@ const SHOP_ROWS = {
       ['Owies i maść dla konia', near ? 'Przywraca koniowi życie i staminę.' : 'Koń jest za daleko.', ['Kup za $1', near && PURSE.money >= 1 && (HS.hp < 0.99 || HS.stam < 0.95), () => { if (pay(1)) { HS.hp = HS.stam = 1; HS.lame = HS.tired = false; } }]],
     ];
   },
+  clothes() {
+    const rows = [];
+    for (const part of CLOTH_PARTS) {
+      const cur = clothWorn(part);
+      for (const [id, V] of Object.entries(OUTFIT[part])) {
+        const on = cur === id, own = clothOwned(part, id), price = V.price || 0;
+        if (on) rows.push([V.name, V.note + ' Masz to teraz na sobie.', ['Założone', false]]);
+        else if (own) rows.push([V.name, V.note, ['Załóż', true, () => { if (setCloth(part, id)) { leatherSound(); toast('Ubranie: ' + V.name.toLowerCase() + '.'); } }]]);
+        else rows.push([V.name, V.note + ' Cena: ' + dollars(price) + '.', ['Kup za ' + dollars(price), PURSE.money >= price, () => buyCloth(part, id)]]);
+      }
+    }
+    for (const [id, H] of Object.entries(HATS)) {
+      const own = hatOwned(id), on = COW.hatId === id, price = H.price || 0, note = H.note || '';
+      if (on) rows.push([H.name, note + ' Masz go teraz na głowie.', ['Na głowie', false]]);
+      else if (own) rows.push([H.name, note, [id === 'brak' ? 'Zdejmij kapelusz' : 'Załóż', true, () => { if (setHat(id)) { leatherSound(); toast('Kapelusz: ' + H.name.toLowerCase() + '.'); } }]]);
+      else rows.push([H.name, note + ' Cena: ' + dollars(price) + '.', ['Kup za ' + dollars(price), PURSE.money >= price, () => buyHat(id)]]);
+    }
+    return rows;
+  },
 };
+function buyCloth(part, id) {
+  const V = OUTFIT[part] && OUTFIT[part][id]; if (!V || clothOwned(part, id) || !pay(V.price || 0)) return;
+  ((PURSE.cloth = PURSE.cloth || {})[part] = PURSE.cloth[part] || {})[id] = 1; savePurse(); setCloth(part, id); leatherSound();
+  toast('Kupiono ubranie: ' + V.name.toLowerCase() + '.');
+}
+function buyHat(id) {
+  const H = HATS[id]; if (!H || hatOwned(id) || !pay(H.price || 0)) return;
+  PURSE.hats = PURSE.hats || { kowbojski: 1 }; PURSE.hats[id] = 1; savePurse(); setHat(id); leatherSound();
+  toast('Kupiono kapelusz: ' + H.name.toLowerCase() + '.');
+}
 function gossip() { // the barman has seen a herd: it goes on the map
   const L = HERDS.filter(h => !h.rare && (h.kind === 'deer' || h.kind === 'bison') && h.m.some(A => A.state !== 'dead')); if (!L.length) { toast('Barman wzrusza ramionami: ostatnio pusto na prerii.'); return; }
   if (!pay(0.25)) return; const h = L[Math.floor(Math.random() * L.length)], A = h.m.find(a => a.state !== 'dead'); MAP.wp = { x: A.pos.x, z: A.pos.z }; SHOP.told = h;
   toast((h.kind === 'deer' ? 'Barman: widziano tam stado jeleni.' : 'Barman: pasą się tam bizony.') + ' Miejsce jest na mapie.'); closeShop();
 }
-const GREET = { guns: 'Witam. Czego szukasz?', bank: 'Dzień dobry. Wpłata czy wypłata?', bar: 'Siadaj. Co podać?', trade: 'Dzień dobry! Co tam masz?' };
+const GREET = { guns: 'Witam. Czego szukasz?', bank: 'Dzień dobry. Wpłata czy wypłata?', bar: 'Siadaj. Co podać?', trade: 'Dzień dobry! Co tam masz?', clothes: 'Witam! Kapelusz, koszula czy coś na chłodne wieczory?' };
 function openShop(kind = 'rack') { const who = FOLK.list.find(F => F.clerk === kind); if (who && SHOP.met !== kind + (GAME.t / 60 | 0)) { SHOP.met = kind + (GAME.t / 60 | 0); speak(who, GREET[kind]); } document.body.classList.add('overlayopen'); touchCancel(); SHOP.kind = kind; drawShop(); $('shop').hidden = false; GAME.started = false; GAME.shop = true; KEYS.clear(); INPUT.aim = INPUT.fire = false; if (locked()) document.exitPointerLock(); }
 function closeShop() { if (!GAME.shop) return; $('shop').hidden = true; GAME.shop = false; GAME.started = true; document.body.classList.remove('overlayopen'); grabMouse(); }
 function buy(id, what) {
@@ -59,7 +89,7 @@ function drawShop() {
   const el = (t, txt, cls) => { const e = document.createElement(t); if (txt) e.textContent = txt; if (cls) e.className = cls; return e; }, T = SHOP_TEXT[SHOP.kind]; $('shopTitle').textContent = T[0]; $('shopNote').textContent = T[1]; $('shopMoney').textContent = dollars(PURSE.money);
   $('shopList').replaceChildren(...SHOP_ROWS[SHOP.kind]().map(([name, note, ...btn]) => { const row = el('div', '', 'arm'), txt = el('div'); txt.append(el('b', name), el('small', note)); row.append(txt); for (const [label, on, fn] of btn) { const b = el('button', label); b.disabled = !on; if (fn) b.addEventListener('click', () => { fn(); if (GAME.shop) drawShop(); }); row.append(b); } return row; }));
 }
-const SHOP_ASK = { guns: 'obejrzyj broń i amunicję', bank: 'podejdź do okienka', bar: 'zamów coś przy barze' };
+const SHOP_ASK = { guns: 'obejrzyj broń i amunicję', bank: 'podejdź do okienka', bar: 'zamów coś przy barze', trade: 'pohandluj z kupcem', clothes: 'obejrzyj ubrania i kapelusze' };
 function townUse(act) { // E at a counter, or at the merchant's game rack outside
   if (!TOWN.near || CW.mode !== 'foot') return '';
   for (const B of TOWN.rooms) {

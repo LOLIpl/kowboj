@@ -15,7 +15,7 @@ function street(s, d = 0) {
 /* model, place along the street, side (-1 north, 1 south), distance of its middle from the road, paint swaps */
 const LOTS = [
   { m: 'bron', s: -17, d: -13.4, kind: 'guns' }, { m: 'saloon', s: -1.5, d: -15.0, kind: 'bar' }, { m: 'dom1', s: 13.5, d: -14.2 }, { m: 'kosciol', s: 35, d: -18.5 }, { m: 'dom2', s: -33, d: -16.5, paint: { '#cbb27c': '#b9c2c4', '#a8905c': '#8d9aa0', '#38513c': '#6d2c22' } },
-  { m: 'stajnia', s: -27.5, d: 15.5, kind: 'stable' }, { m: 'kupiec', s: -10.5, d: 15.2, kind: 'trade' }, { m: 'bank', s: 6.5, d: 14.0, kind: 'bank' }, { m: 'dom3', s: 20.5, d: 13.2 }, { m: 'dom2', s: 35, d: 15.8 }, { m: 'dom1', s: -43.5, d: 14.6, paint: { '#9db0ac': '#c9a08a', '#3f5a58': '#5a3a30', '#7c2d20': '#2f4a5a' } }, { m: 'dom3', s: 22, d: -33, yaw: 0.5 }, { m: 'wieza', s: -43, d: -26, yaw: 0.3 },
+  { m: 'stajnia', s: -27.5, d: 15.5, kind: 'stable' }, { m: 'kupiec', s: -10.5, d: 15.2, kind: 'trade' }, { m: 'bank', s: 6.5, d: 14.0, kind: 'bank' }, { m: 'dom3', s: 20.5, d: 13.2 }, { m: 'dom2', s: 35, d: 15.8 }, { m: 'sklep', s: 48, d: 14.4, kind: 'clothes' }, { m: 'dom1', s: -43.5, d: 14.6, paint: { '#9db0ac': '#c9a08a', '#3f5a58': '#5a3a30', '#7c2d20': '#2f4a5a' } }, { m: 'dom3', s: 22, d: -33, yaw: 0.5 }, { m: 'wieza', s: -43, d: -26, yaw: 0.3 },
 ];
 
 async function unpackTown() { // reads every w_* model: positions, normals, colours, baked light, colliders

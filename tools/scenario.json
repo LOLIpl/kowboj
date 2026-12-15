@@ -180,7 +180,7 @@
  },
  {
   "name": "save",
-  "code": "const run=n=>{for(let i=0;i<n;i++)G.step(1/60)};document.getElementById('start').classList.remove('open');G.PURSE.money=33;G.nextHat();run(20);const o={zapis:G.saveGame(3)},a=G.snapGame();o.nowa=G.loadGame('new');run(20);const b=G.snapGame();o.nowaKasa=b.purse.money;o.wczytana=G.loadGame(3);const c=G.snapGame();o.zgodne=a.purse.money===c.purse.money&&a.hat===c.hat&&Math.hypot(a.cow.x-c.cow.x,a.cow.z-c.cow.z)<0.2&&Math.hypot(a.horse.x-c.horse.x,a.horse.z-c.horse.z)<0.2&&a.cow.ride===c.cow.ride;run(20);G.render();o"
+  "code": "const run=n=>{for(let i=0;i<n;i++)G.step(1/60)};document.getElementById('start').classList.remove('open');G.PURSE.money=33;G.PURSE.hats.ranczera=1;G.setHat('ranczera');G.PURSE.cloth={shirt:{czerwona:1}};G.setCloth('shirt','czerwona');run(20);const o={zapis:G.saveGame(3)},a=G.snapGame();o.nowa=G.loadGame('new');run(20);const b=G.snapGame();o.nowaKasa=b.purse.money;o.wczytana=G.loadGame(3);const c=G.snapGame();o.cloth=c.cloth.shirt;o.zgodne=a.purse.money===c.purse.money&&a.hat===c.hat&&a.cloth.shirt===c.cloth.shirt&&Math.hypot(a.cow.x-c.cow.x,a.cow.z-c.cow.z)<0.2&&Math.hypot(a.horse.x-c.horse.x,a.horse.z-c.horse.z)<0.2&&a.cow.ride===c.cow.ride;run(20);G.render();o"
  },
  {
   "name": "rein",
