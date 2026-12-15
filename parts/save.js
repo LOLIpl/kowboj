@@ -31,7 +31,7 @@ function applyGame(s) {
   // everything he holds is let go of
   for (const g of [GAME.carry, ...BAG.cargo, ...CART.cargo, ...BAG.rolls]) if (g) { if (g.A) { g.A.carried = null; g.A.gone = true; g.A.group.visible = false; } g.mesh?.removeFromParent(); }
   GAME.carry = null; BAG.list = []; BAG.cargo = []; BAG.rolls = []; CART.cargo = []; BAG.skin = null; CW.vault = null; CW.mv = null; CW.hand.on = 0; INPUT.aim = INPUT.fire = INPUT.use = INPUT.jump = false; GUN.reload = null; holsterNow(); GUN.id = 'colt'; COW.gun = COW.guns.colt;
-  VIT.ko = VIT.tipsy = 0; VIT.moved = false; VIT.cow = VIT.horse = 99; VIT.pep = num(s.pep, 0, 0, 180); $('fade').style.opacity = 0;
+  VIT.ko = VIT.tipsy = 0; VIT.moved = false; VIT.cow = VIT.horse = 99; VIT.pep = num(s.pep, 0, 0, 180); $('fade').style.opacity = 0; folkReviveAll();
   // money, guns, hat, clothes
   for (const k in PURSE) delete PURSE[k]; Object.assign(PURSE, cleanPurse(s.purse)); GUN.kills = WILD.kills = PURSE.kills = num(PURSE.kills, 0, 0); GUN.score = num(s.score, 0, 0); for (const id in ARMS) { const r = s.rounds?.[id]; if (GUN.arms[id] || r) GUN.arms[id] = { rounds: Array.isArray(r) && r.length === ARMS[id].cap ? r.map(v => +v || 0) : Array(ARMS[id].cap).fill(1) }; } if (PURSE.long) longGun(PURSE.long); placeGuns(); savePurse();
   if (s.hat && Object.hasOwn(HATS, s.hat) && hatOwned(s.hat)) { SET.hat = s.hat; saveSet(); wearHat(s.hat); } else { SET.hat = 'kowbojski'; saveSet(); wearHat('kowbojski'); }

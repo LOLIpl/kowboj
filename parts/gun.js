@@ -167,6 +167,7 @@ function trace(o, d, max, withBodies = true) {
     const ox = o.x - M.p.x, oz = o.z - M.p.z, R = M.r * 0.8, b = ox * d.x + oz * d.z, q = b * b - dl * (ox * ox + oz * oz - R * R); if (q < 0 || dl < 1e-9) continue; const t = (-b - Math.sqrt(q)) / dl, y = o.y + d.y * t - M.p.y; if (t < 0 || t > best.t || y < 0 || y > (M.tilt > 1 ? M.half * 2 : M.h)) continue; best = { t, hit: true, mat: 'wood', mover: M, hy: y, n: new V3(ox + d.x * t, 0, oz + d.z * t).normalize() };
   }
   if (withBodies) {
+    best = traceFolk(o, d, best);
     for (const b of BODIES) { if (b.dead > 0) continue; _c1.subVectors(b.p, o); const t = _c1.dot(d); if (t < 0 || t > best.t) continue; _c2.copy(o).addScaledVector(d, t).sub(b.p); _c3.copy(AY).applyQuaternion(b.q); const k = clamp(_c2.dot(_c3), -b.h, b.h); _c2.addScaledVector(_c3, -k); if (_c2.length() < b.r + 0.008) best = { t: Math.max(0, t - b.r), hit: true, mat: b.type, body: b, n: d.clone().negate() }; }
     for (const P of PLATES) { // where the plate hangs right now, swung and twisted
       platePos(P, _c3); if (P.ball) { const t = _c1.subVectors(_c3, o).dot(d); if (t < 0 || t > best.t) continue; _c2.copy(o).addScaledVector(d, t); if (_c2.distanceTo(_c3) < P.r) best = { t: Math.max(0, t - P.r), hit: true, mat: 'plate', plate: P, n: d.clone().negate() }; continue; }
@@ -216,6 +217,7 @@ function impact(h, v, b0 = {}) {
   else if (h.mat === 'plate') { const P = h.plate; hitPlate(P, p, d, b0.k === undefined ? 11 : ARMS[GUN.id].pellets ? 3.5 : 11 * Math.min(2, b0.dmg)); for (let i = 0; i < (few ? 3 : 16); i++) puff(p.x, p.y, p.z, h.n.x * 5 * Math.random() + rnd(4), rnd(4), h.n.z * 5 * Math.random() + rnd(4), { T: 0.2 * Math.random() + 0.08, s0: 0.02, s1: 0.008, c: [10, 6, 2], a: 1, glow: 1, g: 9, drag: 2 }); dust([0.4, 0.4, 0.4], 0.3, 0.25); if (!few) gongSound(p, P.r); tally(b0); }
   else if (h.mat === 'pane') breakPane(h.pane, d);
   else if (h.mat === 'hide') hitAnimal(h, d, b0.dmg || 1, few);
+  else if (h.mat === 'folk') hitFolk(h, d, b0.dmg || 1, few);
   else if (h.mat === 'bird') { dropBird(h.bird, d); hitMark(); }
   if (h.mover) shoveMover(h.mover, d.x, d.z, 2.6 / Math.sqrt(h.mover.m), h.hy > 0.4 * h.mover.h ? 2.2 : 0.5);
   if (h.door) { const D = HOUSE.door; D.want = null; D.w += h.push * 0.55 * h.u; }
@@ -275,7 +277,7 @@ function handQuat(d, up, out) { const y = d.clone().negate(), z = new V3().cross
 function poseGunArm(dt, t, yaw) {
   if (GUN.draw <= 0) return; const B = COW.by, W = COW.worldPos, ride = CW.mode === 'ride', aw = smoothstep(0, 1, GUN.aimW);
   // where the sights should point: at whatever is under the crosshair
-  const W2 = ARMS[GUN.id], two = W2.two, h = underCross(GUN.id === 'sharps' ? 400 : 200); GUN.over = h.hit && (h.body || h.plate || h.animal && h.animal.state !== 'dead' || h.bird); const far = Math.max(h.t, h.s + (two ? 2.2 : 1.5)); GUN.dist += (far - GUN.dist) * damp(22, dt); // the arm never bends back for something at arm's length; fire() still sends the bullet exactly there
+  const W2 = ARMS[GUN.id], two = W2.two, h = underCross(GUN.id === 'sharps' ? 400 : 200); GUN.over = h.hit && (h.body || h.plate || h.animal && h.animal.state !== 'dead' || h.folk || h.bird); const far = Math.max(h.t, h.s + (two ? 2.2 : 1.5)); GUN.dist += (far - GUN.dist) * damp(22, dt); // the arm never bends back for something at arm's length; fire() still sends the bullet exactly there
   const P = camera.position.clone().addScaledVector(camFwd, GUN.dist), ay = Math.atan2(-camFwd.z, camFwd.x);
   // turn the trunk towards the target
   const rel = clamp(angDiff(ay, yaw) + (two ? -0.62 : ride ? 0.25 : 0.10), -1.7, 1.7), tw = rel * aw; if (aw > 0 && two) { B.spine.rotation.y += tw * 0.34; B.chest.rotation.y += tw * 0.44; B.neck.rotation.y -= tw * 0.38; B.head.rotation.y -= tw * 0.36; B.head.rotation.x += 0.16 * aw; B.chest.rotation.z += clamp(camFwd.y, -0.5, 0.5) * 0.45 * aw - 0.05 * aw; }
